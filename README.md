@@ -1,0 +1,102 @@
+# Norte to Figma
+
+Plugin do Figma que transforma um protótipo HTML em camadas **nativas e editáveis**:
+frames com auto-layout, textos com estilos mistos, vetores SVG, imagens, variáveis de cor e componentes/instâncias.
+
+```
+Claude (chat) ──► prototypes/tela.html ──► artefato (preview)
+                          │
+                          ▼
+        Plugin "Norte to Figma" no Figma Desktop
+   renderiza o HTML num iframe (Chromium) em 1+ larguras
+   ──► mede layout + estilos ──► formato norte (JSON)
+   ──► cria frames / auto-layout / textos / variáveis / componentes
+```
+
+## Qual formato exportar?
+
+**O próprio `.html` autocontido.** É o formato mais eficiente e o que melhor se encaixa no Figma, porque:
+
+- converter HTML em camadas exige um motor de layout de verdade, e a UI do plugin já roda num Chromium. O plugin
+  renderiza o HTML na hora, sem servidor e sem extensão;
+- o mesmo arquivo pode ser importado em **várias larguras** (Desktop, Tablet, Mobile), já que as media queries são reavaliadas.
+  Um arquivo pré-convertido ficaria preso a uma largura;
+- é exatamente o arquivo do artefato, então não existe etapa de exportação nem risco de divergência.
+
+O **`.norte.json`** é o formato intermediário (geometria + estilos já resolvidos, imagens em base64). Use quando:
+- quiser capturar uma página **ao vivo** que depende de login ou estado (ex.: uma tela do sistema rodando local):
+  cole `dist/capture.js` no console do DevTools e importe o `.norte.json` gerado;
+- quiser inspecionar ou depurar a captura (botão **Baixar .norte.json** no plugin).
+
+SVG e imagens **não** servem como formato de troca: viram vetores ou bitmaps planos, sem auto-layout nem texto editável.
+
+## Instalação (uma vez)
+
+Requer Node 18+ e o **Figma Desktop**, porque plugins em desenvolvimento só rodam no app.
+
+```bash
+npm install
+npm run build
+```
+
+No Figma Desktop: **Plugins → Development → Import plugin from manifest…** → selecione `manifest.json` desta pasta.
+Depois ele fica em **Plugins → Development → Norte to Figma**.
+
+## Uso
+
+1. Abra o plugin e solte o `.html` (ou `.norte.json`) na área indicada.
+2. Escolha as larguras e as opções:
+   - **Inferir auto-layout**: converte flex e fluxo de blocos em auto-layout (desligado: tudo posicionado em absoluto).
+   - **Criar variáveis de cor**: custom properties de cor em `:root` viram variáveis na coleção "Norte tokens", e os preenchimentos são ligados a elas.
+   - **Componentes**: elementos com `data-figma-component` viram componente + instâncias.
+   - **Congelar animações**: salta animações e transições CSS para o estado final.
+3. **Importar**. Os frames aparecem no centro da tela, lado a lado (um por largura).
+
+## Como o HTML vira Figma
+
+| HTML/CSS | Figma |
+|---|---|
+| `display:flex` + `gap`, `padding`, `justify-content`, `align-items` | Auto-layout (direção, espaçamento, padding, alinhamentos, Space between, Wrap) |
+| Blocos empilhados | Auto-layout vertical (gap inferido da geometria) |
+| `flex:1` (iguais), `align-items: stretch`, blocos | Fill container |
+| Elementos que se ajustam ao conteúdo | Hug contents |
+| `position:absolute/fixed` | Filho Absolute |
+| `background-color`, `linear/radial-gradient`, `background-image:url()` | Fills (sólido, gradiente, imagem) |
+| `border` (inclusive por lado e tracejada) | Stroke interno (pesos por lado) |
+| `border-radius` | Corner radius (por canto) |
+| `box-shadow` (inclusive `inset`), `filter: blur`, `backdrop-filter: blur` | Drop/Inner shadow, Layer/Background blur |
+| `overflow: hidden` | Clip content |
+| Texto com `<b>`, `<em>`, `<a>`, cores | Um nó de texto com estilos por trecho e hyperlinks |
+| `text-transform`, `letter-spacing`, `line-height`, `text-align`, ellipsis | Text case, letter spacing, line height, alinhamento, truncamento |
+| `<svg>` inline | Vetor editável |
+| `<img>`, `<canvas>` | Frame com image fill |
+| `<input>`, `<textarea>`, `<select>`, checkbox/radio | Frame + texto (valor ou placeholder) |
+| `--color-*` em `:root` | Variáveis de cor ligadas aos fills |
+| `data-figma-component` | Componente + instâncias com overrides |
+
+Limitações conhecidas: pseudo-elementos (`::before/::after`), marcadores de lista, `transform` (rotação),
+fontes que não existem no Figma (substituídas por Inter, com aviso) e imagens sem CORS (viram placeholder).
+Convenções para obter o melhor resultado estão em [CLAUDE.md](CLAUDE.md).
+
+## Testar a captura sem o Figma
+
+```bash
+node scripts/test-capture.mjs prototypes/exemplo-dashboard.html 1440
+```
+
+Renderiza no Edge/Chrome headless, roda o mesmo serializador do plugin, imprime a árvore com o auto-layout
+inferido e salva o `.norte.json` em `.test-output/`.
+
+## Estrutura
+
+```
+manifest.json            manifest do plugin (aponta para dist/)
+build.mjs                build com esbuild (UI com script inline)
+src/shared/types.ts      formato norte (contrato entre captura e construção)
+src/capture/serializer.ts DOM renderizado → formato norte (inferência de auto-layout)
+src/capture/capture.ts   versão "console do DevTools" da captura
+src/ui/                  UI do plugin (renderiza o HTML num iframe oculto)
+src/main/                sandbox do plugin: fontes, variáveis, construção dos nós
+prototypes/              protótipos gerados pelo Claude
+scripts/test-capture.mjs teste headless da captura
+```

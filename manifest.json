@@ -1,0 +1,13 @@
+{
+  "name": "Norte to Figma",
+  "id": "norte-to-figma-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "O protótipo HTML importado pode referenciar fontes e imagens de qualquer domínio (Google Fonts, CDNs de imagens). O plugin baixa esses recursos para renderizar o protótipo e embutir as imagens no arquivo do Figma."
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Painel de Projetos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-bg: #f6f7f9;
+      --color-surface: #ffffff;
+      --color-border: #e4e7ec;
+      --color-text: #101828;
+      --color-muted: #667085;
+      --color-primary: #3056d3;
+      --color-success: #12b76a;
+      --color-warning: #f79009;
+      --color-danger: #f04438;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, sans-serif; color: var(--color-text); background: var(--color-bg); }
+
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: var(--color-surface); border-right: 1px solid var(--color-border); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; padding: 0 8px 20px; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #3056d3, #7c3aed); }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; font-size: 14px; color: var(--color-muted); }
+    .nav-item.active { background: #eef2ff; color: var(--color-primary); font-weight: 600; }
+    .nav-item svg { width: 18px; height: 18px; }
+
+    .content { flex: 1; padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; }
+    .header p { margin: 4px 0 0; color: var(--color-muted); font-size: 14px; line-height: 20px; }
+    .actions { display: flex; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; font: 600 14px/20px Inter, sans-serif; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); }
+    .btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08); }
+
+    .kpis { display: flex; gap: 16px; }
+    .kpi { flex: 1; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06); }
+    .kpi-label { font-size: 13px; line-height: 18px; color: var(--color-muted); font-weight: 500; }
+    .kpi-value { font-size: 30px; line-height: 38px; font-weight: 700; }
+    .kpi-trend { font-size: 13px; line-height: 18px; color: var(--color-success); font-weight: 600; }
+    .kpi-trend.down { color: var(--color-danger); }
+
+    .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--color-border); }
+    .card-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+    .search { width: 260px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; font: 14px/20px Inter, sans-serif; }
+
+    .row { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--color-border); font-size: 14px; line-height: 20px; }
+    .row:last-child { border-bottom: 0; }
+    .row.head { background: #f9fafb; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .col-name { flex: 2; }
+    .col-owner { flex: 1.5; color: var(--color-muted); }
+    .col-status { flex: 1; }
+    .col-date { flex: 1; text-align: right; color: var(--color-muted); }
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; }
+    .badge.ok { background: #ecfdf3; color: #027a48; }
+    .badge.warn { background: #fffaeb; color: #b54708; }
+    .badge.fail { background: #fef3f2; color: #b42318; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" data-figma-name="Sidebar">
+      <div class="brand"><div class="brand-mark"></div>Norte</div>
+      <div class="nav-item active" data-figma-component="Nav item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Visão geral</span>
+      </div>
+      <div class="nav-item" data-figma-component="Nav item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Projetos</span>
+      </div>
+      <div class="nav-item" data-figma-component="Nav item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Configurações</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="header">
+        <div>
+          <h1>Projetos</h1>
+          <p>Acompanhe o andamento dos projetos da equipe.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" data-figma-component="Button / Secondary">Exportar</button>
+          <button class="btn primary" data-figma-component="Button / Primary">Novo projeto</button>
+        </div>
+      </header>
+
+      <section class="kpis">
+        <div class="kpi" data-figma-component="KPI card"><div class="kpi-label">Tarefas concluídas</div><div class="kpi-value">1.284</div><div class="kpi-trend">+12,4% vs. mês anterior</div></div>
+        <div class="kpi" data-figma-component="KPI card"><div class="kpi-label">Entregas no prazo</div><div class="kpi-value">94,2%</div><div class="kpi-trend">+1,8 p.p.</div></div>
+        <div class="kpi" data-figma-component="KPI card"><div class="kpi-label">Tarefas atrasadas</div><div class="kpi-value">17</div><div class="kpi-trend down">+3 desde ontem</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Atividades recentes</h2>
+          <input class="search" placeholder="Buscar por projeto ou responsável" />
+        </div>
+        <div class="row head"><div class="col-name">Projeto</div><div class="col-owner">Responsável</div><div class="col-status">Status</div><div class="col-date">Data</div></div>
+        <div class="row"><div class="col-name"><strong>Site institucional</strong> — revisão de layout</div><div class="col-owner">Ana Souza</div><div class="col-status"><span class="badge ok">Concluído</span></div><div class="col-date">24/11/2026</div></div>
+        <div class="row"><div class="col-name"><strong>App mobile</strong> — fluxo de cadastro</div><div class="col-owner">Bruno Lima</div><div class="col-status"><span class="badge warn">Em andamento</span></div><div class="col-date">23/11/2026</div></div>
+        <div class="row"><div class="col-name"><strong>Loja virtual</strong> — integração de pagamento</div><div class="col-owner">Carla Dias</div><div class="col-status"><span class="badge fail">Atrasado</span></div><div class="col-date">23/11/2026</div></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

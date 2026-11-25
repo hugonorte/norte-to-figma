@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --bg: var(--figma-color-bg, #fff);
+        --bg2: var(--figma-color-bg-secondary, #f5f5f5);
+        --text: var(--figma-color-text, #1e1e1e);
+        --muted: var(--figma-color-text-secondary, #6b6b6b);
+        --border: var(--figma-color-border, #e6e6e6);
+        --brand: var(--figma-color-bg-brand, #0d99ff);
+        --on-brand: var(--figma-color-text-onbrand, #fff);
+        --danger: var(--figma-color-text-danger, #dc3412);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 12px/1.4 Inter, system-ui, sans-serif; color: var(--text); background: var(--bg); }
+      main { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+      h1 { font-size: 13px; font-weight: 600; margin: 0; }
+      .sub { color: var(--muted); margin-top: 2px; }
+      .drop {
+        border: 1.5px dashed var(--border); border-radius: 8px; padding: 20px 12px; text-align: center;
+        cursor: pointer; background: var(--bg2); transition: border-color .15s;
+      }
+      .drop.over, .drop:hover { border-color: var(--brand); }
+      .drop strong { display: block; font-weight: 600; margin-bottom: 4px; }
+      .drop .file { color: var(--brand); font-weight: 600; word-break: break-all; }
+      fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+      label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+      label small { color: var(--muted); margin-left: auto; }
+      .row { display: flex; gap: 8px; align-items: center; }
+      input[type='number'] {
+        width: 72px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text);
+      }
+      .actions { display: flex; gap: 8px; }
+      button {
+        flex: 1; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+        color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+      }
+      button.primary { background: var(--brand); color: var(--on-brand); border-color: transparent; }
+      button:disabled { opacity: .45; cursor: default; }
+      #log { white-space: pre-wrap; color: var(--muted); min-height: 18px; max-height: 160px; overflow: auto; }
+      #log.error { color: var(--danger); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <h1>Norte to Figma</h1>
+        <div class="sub">Importa um protótipo HTML como camadas editáveis.</div>
+      </div>
+
+      <div class="drop" id="drop" tabindex="0">
+        <strong>Solte o arquivo aqui</strong>
+        <span id="fileLabel">ou clique para escolher (.html ou .norte.json)</span>
+        <input type="file" id="file" accept=".html,.htm,.json" hidden />
+      </div>
+
+      <fieldset id="viewports">
+        <legend>Larguras</legend>
+        <label><input type="checkbox" value="Desktop" data-w="1440" data-h="900" checked /> Desktop <small>1440 × 900</small></label>
+        <label><input type="checkbox" value="Tablet" data-w="768" data-h="1024" /> Tablet <small>768 × 1024</small></label>
+        <label><input type="checkbox" value="Mobile" data-w="390" data-h="844" /> Mobile <small>390 × 844</small></label>
+        <div class="row">
+          <label><input type="checkbox" id="customOn" /> Personalizada</label>
+          <input type="number" id="customW" value="1280" min="200" max="4000" /> ×
+          <input type="number" id="customH" value="800" min="200" max="4000" />
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Opções</legend>
+        <label><input type="checkbox" id="optAutoLayout" checked /> Inferir auto-layout</label>
+        <label><input type="checkbox" id="optVariables" checked /> Criar variáveis de cor (:root)</label>
+        <label><input type="checkbox" id="optComponents" checked /> Componentes (data-figma-component)</label>
+        <label><input type="checkbox" id="optAnimations" checked /> Congelar animações no estado final</label>
+      </fieldset>
+
+      <div class="actions">
+        <button id="exportJson" disabled>Baixar .norte.json</button>
+        <button id="import" class="primary" disabled>Importar</button>
+      </div>
+
+      <div id="log"></div>
+    </main>
+    <!-- NORTE_UI_SCRIPT -->
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "norte-to-figma",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plugin do Figma que importa protótipos HTML (gerados pelo Claude) como camadas nativas e editáveis.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:capture": "node build.mjs && node scripts/test-capture.mjs"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.100.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}
