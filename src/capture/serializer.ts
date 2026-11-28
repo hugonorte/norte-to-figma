@@ -9,6 +9,7 @@
  * Atenção: o documento pode estar em outro "realm" (iframe). Por isso nada de
  * `instanceof HTMLElement` nem do `getComputedStyle` global: sempre ctx.win.
  */
+import { detectLang, makeT, type Lang, type T } from '../shared/i18n';
 import type {
   Align,
   NAutoLayout,
@@ -31,6 +32,8 @@ import { NORTE_FORMAT, NORTE_VERSION } from '../shared/types';
 export interface CaptureOptions {
   autoLayout: boolean;
   viewportLabel: string;
+  /** Idioma dos avisos; sem ele, usa o idioma do navegador. */
+  lang?: Lang;
 }
 
 type Loaded = { kind: 'raster'; id: string } | { kind: 'svg'; svg: string } | null;
@@ -59,6 +62,7 @@ function metaOf(cs: CSSStyleDeclaration | null, extra: Partial<Meta> = {}): Meta
 }
 
 interface Ctx {
+  t: T;
   win: Window;
   doc: Document;
   opts: CaptureOptions;
@@ -219,22 +223,82 @@ function linearTransform(deg: number, w: number, h: number) {
   return { transform: invert2x3([[u.x, v.x, o.x], [u.y, v.y, o.y]]), length: L };
 }
 
+/**
+ * radial-gradient: forma, tamanho e centro ("circle at 30% 30%", "ellipse closest-side", "40px 20px at left top"...).
+ * No Figma, o gradiente radial vive num quadrado unitário com centro (0.5, 0.5) e raio 0.5;
+ * a transformação leva as coordenadas normalizadas do nó para esse espaço.
+ */
+function radialTransform(spec: string, W: number, H: number) {
+  const [shapePart, atPart = ''] = spec.split(/\bat\b/);
+  const pos = atPart.trim().split(/\s+/).filter(Boolean);
+  const axis = (tok: string | undefined, size: number, isX: boolean) => {
+    if (!tok || tok === 'center') return size / 2;
+    if (tok === (isX ? 'left' : 'top')) return 0;
+    if (tok === (isX ? 'right' : 'bottom')) return size;
+    if (tok.endsWith('%')) return (parseFloat(tok) / 100) * size;
+    return parseFloat(tok) || size / 2;
+  };
+  // "at top" / "at bottom" com um só valor refere-se ao eixo vertical.
+  let px = pos[0];
+  let py = pos[1];
+  if (pos.length === 1 && (px === 'top' || px === 'bottom')) {
+    py = px;
+    px = 'center';
+  }
+  if (pos.length === 2 && (px === 'top' || px === 'bottom' || py === 'left' || py === 'right')) [px, py] = [py, px];
+  const cx = axis(px, W, true);
+  const cy = axis(py, H, false);
+
+  const words = shapePart.trim().split(/\s+/).filter(Boolean);
+  const circle = words.includes('circle') || (words.filter((x) => /px$/.test(x)).length === 1 && !words.includes('ellipse'));
+  const lengths = words.filter((x) => /(px|%)$/.test(x));
+  const sx = { near: Math.min(cx, W - cx), far: Math.max(cx, W - cx) };
+  const sy = { near: Math.min(cy, H - cy), far: Math.max(cy, H - cy) };
+  const size = words.find((x) => /^(closest|farthest)-(side|corner)$/.test(x)) || 'farthest-corner';
+  let rx: number;
+  let ry: number;
+  if (lengths.length) {
+    const len = (t: string, ref: number) => (t.endsWith('%') ? (parseFloat(t) / 100) * ref : parseFloat(t));
+    rx = len(lengths[0], W);
+    ry = lengths[1] ? len(lengths[1], H) : rx;
+  } else if (circle) {
+    const r =
+      size === 'closest-side' ? Math.min(sx.near, sy.near)
+      : size === 'farthest-side' ? Math.max(sx.far, sy.far)
+      : size === 'closest-corner' ? Math.hypot(sx.near, sy.near)
+      : Math.hypot(sx.far, sy.far);
+    rx = ry = r;
+  } else {
+    const side = size.startsWith('closest') ? { x: sx.near, y: sy.near } : { x: sx.far, y: sy.far };
+    const k = size.endsWith('corner') ? Math.SQRT2 : 1;
+    rx = side.x * k;
+    ry = side.y * k;
+  }
+  rx = Math.max(rx, 0.01);
+  ry = Math.max(ry, 0.01);
+  const transform: [[number, number, number], [number, number, number]] = [
+    [(W * 0.5) / rx, 0, 0.5 - (cx * 0.5) / rx],
+    [0, (H * 0.5) / ry, 0.5 - (cy * 0.5) / ry],
+  ];
+  return { transform, length: rx };
+}
+
 function parseGradient(value: string, w: number, h: number, ctx: Ctx): NPaint | null {
   const m = value.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/i);
   if (!m) return null;
-  if (m[1]) ctx.warnings.add('Gradientes "repeating-*" foram convertidos em gradientes simples.');
+  if (m[1]) ctx.warnings.add(ctx.t('wRepeatingGradient'));
   const radial = m[2].toLowerCase() === 'radial';
   const args = splitTop(m[3]);
   let deg = 180;
+  let radialSpec = '';
   if (args.length && !extractColor(args[0]).color) {
     const first = args.shift()!;
     if (!radial) deg = angleOf(first) ?? 180;
+    else radialSpec = first;
   } else if (!radial && args.length && angleOf(args[0]) !== null) {
     deg = angleOf(args.shift()!)!;
   }
-  const { transform, length } = radial
-    ? { transform: [[1, 0, 0], [0, 1, 0]] as [[number, number, number], [number, number, number]], length: Math.max(w, h) / 2 }
-    : linearTransform(deg, w, h);
+  const { transform, length } = radial ? radialTransform(radialSpec, w, h) : linearTransform(deg, w, h);
 
   const raw: { color: RGBA; pos: number | null }[] = [];
   for (const a of args) {
@@ -291,7 +355,7 @@ function backgroundPaints(cs: CSSStyleDeclaration, w: number, h: number, ctx: Ct
           const scaleMode = size === 'contain' ? 'FIT' : size === 'cover' ? 'FILL' : rep.startsWith('repeat') && size === 'auto' ? 'TILE' : 'FILL';
           paints.push({ type: 'IMAGE', imageId: img.id, scaleMode });
         } else {
-          ctx.warnings.add('Algumas imagens de fundo não puderam ser baixadas (CORS ou URL relativa).');
+          ctx.warnings.add(ctx.t('wBgImages'));
         }
         continue;
       }
@@ -306,19 +370,81 @@ function backgroundPaints(cs: CSSStyleDeclaration, w: number, h: number, ctx: Ct
 // Bordas, raios, sombras, efeitos
 // ---------------------------------------------------------------------------
 
-function strokeOf(cs: CSSStyleDeclaration, ctx: Ctx): NStroke | undefined {
-  const sides = ['Top', 'Right', 'Bottom', 'Left'] as const;
-  const weights = sides.map((s) => {
+const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+
+interface SideBorder {
+  w: number;
+  color: RGBA | null;
+  style: string;
+}
+
+function sideBorders(cs: CSSStyleDeclaration, ctx: Ctx): SideBorder[] {
+  return SIDES.map((s) => {
     const style = (cs as any)[`border${s}Style`] as string;
-    return style === 'none' || style === 'hidden' ? 0 : px((cs as any)[`border${s}Width`]);
-  }) as [number, number, number, number];
-  const idx = weights.findIndex((w) => w > 0);
-  if (idx < 0) return undefined;
-  const side = sides[idx];
-  const color = parseColor((cs as any)[`border${side}Color`], ctx);
-  if (!color) return undefined;
-  const style = (cs as any)[`border${side}Style`] as string;
-  return { color, weights: weights.map(r2) as typeof weights, dashed: style === 'dashed' || style === 'dotted' };
+    const w = style === 'none' || style === 'hidden' ? 0 : px((cs as any)[`border${s}Width`]);
+    return { w, color: w > 0 ? parseColor((cs as any)[`border${s}Color`], ctx) : null, style };
+  });
+}
+
+const rgbaKey = (c: RGBA) => [c.r, c.g, c.b, c.a].map((v) => Math.round(v * 255)).join(',');
+
+/** Cor da borda do frame: a usada pelo maior número de lados (o Figma só tem uma cor de stroke por nó). */
+function strokeColorKey(sides: SideBorder[]): string | null {
+  const count = new Map<string, { n: number; w: number }>();
+  for (const s of sides) {
+    if (!s.color) continue;
+    const k = rgbaKey(s.color);
+    const cur = count.get(k) || { n: 0, w: Infinity };
+    count.set(k, { n: cur.n + 1, w: Math.min(cur.w, s.w) });
+  }
+  let best: string | null = null;
+  let bestV = { n: 0, w: Infinity };
+  for (const [k, v] of count) {
+    if (v.n > bestV.n || (v.n === bestV.n && v.w < bestV.w)) {
+      best = k;
+      bestV = v;
+    }
+  }
+  return best;
+}
+
+function strokeOf(cs: CSSStyleDeclaration, ctx: Ctx): NStroke | undefined {
+  const sides = sideBorders(cs, ctx);
+  const key = strokeColorKey(sides);
+  if (!key) return undefined;
+  const main = sides.find((s) => s.color && rgbaKey(s.color) === key)!;
+  // Lados de outra cor ficam fora do stroke e viram faixas (borderBars).
+  const weights = sides.map((s) => (s.color && rgbaKey(s.color) === key ? r2(s.w) : 0)) as [number, number, number, number];
+  return { color: main.color!, weights, dashed: main.style === 'dashed' || main.style === 'dotted' };
+}
+
+/** Lados com cor diferente da borda principal (ex.: card cinza com topo azul): faixas absolutas por cima. */
+function borderBars(cs: CSSStyleDeclaration, b: Box, ctx: Ctx): NFrame[] {
+  const sides = sideBorders(cs, ctx);
+  const key = strokeColorKey(sides);
+  const bars: NFrame[] = [];
+  sides.forEach((s, i) => {
+    if (!s.color || rgbaKey(s.color) === key) return;
+    const w = r2(s.w);
+    const geom = [
+      { x: b.x, y: b.y, w: b.w, h: w },
+      { x: b.x + b.w - w, y: b.y, w, h: b.h },
+      { x: b.x, y: b.y + b.h - w, w: b.w, h: w },
+      { x: b.x, y: b.y, w, h: b.h },
+    ][i];
+    bars.push({
+      type: 'FRAME',
+      name: ctx.t((['layerBorderTop', 'layerBorderRight', 'layerBorderBottom', 'layerBorderLeft'] as const)[i]),
+      ...geom,
+      fills: [{ type: 'SOLID', color: s.color }],
+      clip: false,
+      children: [],
+      absolute: true,
+      sizingH: 'FIXED',
+      sizingV: 'FIXED',
+    });
+  });
+  return bars;
 }
 
 function radiusOf(cs: CSSStyleDeclaration, w: number, h: number): [number, number, number, number] | undefined {
@@ -421,6 +547,15 @@ function boxOf(el: Element, cs: CSSStyleDeclaration, ctx: Ctx): Box {
 // Texto
 // ---------------------------------------------------------------------------
 
+/** Elemento vazio cujo ::before/::after mostra 1–2 caracteres (o padrão dos ícones de fonte). */
+function isEmptyIconHost(el: Element, ctx: Ctx): boolean {
+  if (el.children.length || (el.textContent || '').trim()) return false;
+  return ['::before', '::after'].some((p) => {
+    const m = (ctx.win.getComputedStyle(el, p).content || '').match(/^"([\s\S]*)"$/);
+    return !!m && !!m[1].trim() && [...m[1].replace(/\\(["\\])/g, '$1')].length <= 2;
+  });
+}
+
 function isPureInline(el: Element, ctx: Ctx): boolean {
   const cached = ctx.inlineCache.get(el);
   if (cached !== undefined) return cached;
@@ -433,6 +568,8 @@ function isPureInline(el: Element, ctx: Ctx): boolean {
     if (cs.display === 'none') result = true;
     else if (cs.display !== 'inline' && cs.display !== 'contents') result = false;
     else if (hasBoxVisuals(cs, ctx) && el.getClientRects().length === 1) result = false;
+    // Ícone de fonte num <span>/<i> inline vazio: precisa virar caixa para chegar ao iconFontNode.
+    else if (isEmptyIconHost(el, ctx)) result = false;
     else result = Array.from(el.children).every((c) => isPureInline(c, ctx));
   }
   ctx.inlineCache.set(el, result);
@@ -684,6 +821,51 @@ function isTextOnly(el: Element, ctx: Ctx): boolean {
   return hasText;
 }
 
+/**
+ * Ícone de fonte (Font Awesome, Glyphicons, Material Icons via ::before/::after): elemento vazio cujo
+ * pseudo-elemento mostra 1 glifo. O Figma não tem essas fontes, então o glifo é desenhado num canvas
+ * com a fonte que a própria página carregou e entra como imagem (2x) do tamanho do elemento.
+ */
+function iconFontNode(el: Element, cs: CSSStyleDeclaration, b: Box, ctx: Ctx): NFrame | null {
+  if (el.children.length || (el.textContent || '').trim()) return null;
+  if (b.w < 1 || b.h < 1) return null;
+  for (const pseudo of ['::before', '::after']) {
+    const ps = ctx.win.getComputedStyle(el, pseudo);
+    const m = (ps.content || '').match(/^"([\s\S]*)"$/);
+    if (!m) continue;
+    const text = m[1].replace(/\\(["\\])/g, '$1');
+    if (!text.trim() || [...text].length > 2) continue;
+    const scale = 2;
+    const canvas = ctx.doc.createElement('canvas');
+    canvas.width = Math.ceil(b.w * scale);
+    canvas.height = Math.ceil(b.h * scale);
+    const g = canvas.getContext('2d');
+    if (!g) return null;
+    g.scale(scale, scale);
+    g.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+    g.fillStyle = ps.color;
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    const mt = g.measureText(text);
+    const gw = mt.actualBoundingBoxRight + mt.actualBoundingBoxLeft;
+    const gh = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent;
+    if (gw <= 0 || gh <= 0) continue;
+    // Glifo centralizado na caixa do elemento (é como os ícones de fonte costumam ser usados).
+    const x0 = b.w / 2 - (mt.actualBoundingBoxRight - mt.actualBoundingBoxLeft) / 2;
+    const y0 = b.h / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2;
+    g.fillText(text, x0, y0);
+    const b64 = canvas.toDataURL('image/png').split(',')[1];
+    if (!b64) return null;
+    const id = `img${++ctx.imageSeq}`;
+    ctx.images[id] = b64;
+    const frame = emptyFrame(el, cs, b, ctx);
+    frame.name = `${ctx.t('layerIcon')} · ${nameFor(el)}`;
+    frame.fills.push({ type: 'IMAGE', imageId: id, scaleMode: 'FIT' });
+    return frame;
+  }
+  return null;
+}
+
 function serializeElement(el: Element, ctx: Ctx): NNode | NNode[] | null {
   const tag = el.tagName.toUpperCase();
   if (SKIP_TAGS.has(tag) || el.hasAttribute('data-figma-ignore')) return null;
@@ -699,6 +881,8 @@ function serializeElement(el: Element, ctx: Ctx): NNode | NNode[] | null {
   if (tag === 'CANVAS') return canvasNode(el as HTMLCanvasElement, cs, b, ctx);
   if (tag === 'VIDEO' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED' || tag === 'AUDIO') return placeholder(el, cs, b, ctx);
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return formControl(el, cs, b, ctx);
+  const icon = iconFontNode(el, cs, b, ctx);
+  if (icon) return icon;
 
   // Bloco só de texto, sem caixa visual e sem padding: vira um TEXT direto (sem frame em volta).
   const noBox =
@@ -723,9 +907,29 @@ function serializeElement(el: Element, ctx: Ctx): NNode | NNode[] | null {
 
   const frame = emptyFrame(el, cs, b, ctx);
   frame.children = collectChildren(el, ctx, b);
-  if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) return null;
+  if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) {
+    // Espaçador vazio num flex/grid (ex.: célula vazia com flex: 1): ocupa espaço no eixo principal
+    // e, se sumisse, os irmãos se redistribuiriam no Figma.
+    const parentDisplay = el.parentElement ? ctx.win.getComputedStyle(el.parentElement).display : '';
+    const occupiesSpace = b.w >= 0.5 || b.h >= 0.5;
+    if (!(occupiesSpace && /flex|grid/.test(parentDisplay) && frame.children.length === 0)) return null;
+  }
   inferLayout(frame, el, cs, b, ctx);
+  strokesIntoLayout(frame);
+  frame.children.push(...borderBars(cs, b, ctx));
   return frame;
+}
+
+/**
+ * O padding inferido é medido a partir da caixa com borda (como o CSS desenha). No Figma, com
+ * "strokes included in layout", a borda soma ao padding sozinha: assim o painel mostra o padding do CSS
+ * (16/10) em vez de 17/11.
+ */
+function strokesIntoLayout(frame: NFrame) {
+  if (!frame.layout || !frame.stroke) return;
+  const w = frame.stroke.weights;
+  frame.layout.padding = frame.layout.padding.map((p, i) => Math.max(0, r2(p - w[i]))) as [number, number, number, number];
+  frame.strokesInLayout = true;
 }
 
 function svgNode(el: Element, cs: CSSStyleDeclaration, b: Box, ctx: Ctx): NSvg {
@@ -782,12 +986,15 @@ function imageNode(el: Element, cs: CSSStyleDeclaration, b: Box, ctx: Ctx): NNod
   frame.name = img.alt ? `Image · ${img.alt}` : nameFor(el);
   frame.clip = true;
   if (loaded && loaded.kind === 'raster') {
+    // object-fit padrão do CSS é "fill" = esticar. No Figma isso é CROP com transformação identidade;
+    // o "Fill" do Figma equivale ao "cover" do CSS (cobre e recorta).
     const fit = cs.objectFit;
-    frame.fills.push({ type: 'IMAGE', imageId: loaded.id, scaleMode: fit === 'contain' || fit === 'scale-down' || fit === 'none' ? 'FIT' : 'FILL' });
+    const scaleMode = fit === 'cover' ? 'FILL' : fit === 'contain' || fit === 'scale-down' || fit === 'none' ? 'FIT' : 'CROP';
+    frame.fills.push({ type: 'IMAGE', imageId: loaded.id, scaleMode });
   } else {
     frame.fills.push({ type: 'SOLID', color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-    frame.name += ' (indisponível)';
-    ctx.warnings.add('Algumas imagens não puderam ser baixadas (CORS ou URL relativa) e viraram placeholders cinza.');
+    frame.name += ' ' + ctx.t('layerUnavailable');
+    ctx.warnings.add(ctx.t('wImages'));
   }
   return frame;
 }
@@ -803,7 +1010,7 @@ function canvasNode(el: HTMLCanvasElement, cs: CSSStyleDeclaration, b: Box, ctx:
     frame.fills.push({ type: 'IMAGE', imageId: id, scaleMode: 'FILL' });
   } catch {
     frame.fills.push({ type: 'SOLID', color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-    ctx.warnings.add('Um <canvas> não pôde ser lido (conteúdo de outra origem).');
+    ctx.warnings.add(ctx.t('wCanvas'));
   }
   return frame;
 }
@@ -876,6 +1083,7 @@ function formControl(el: Element, cs: CSSStyleDeclaration, b: Box, ctx: Ctx): NN
     frame.children = [t];
   }
   inferLayout(frame, el, cs, b, ctx);
+  strokesIntoLayout(frame);
   return frame;
 }
 
@@ -1147,8 +1355,11 @@ function isSupportedRaster(b: Uint8Array) {
 }
 
 async function loadImage(url: string, ctx: Ctx): Promise<Loaded> {
+  // Uma imagem lenta não pode travar a captura inteira: depois de 15s ela vira placeholder.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 15000);
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: abort.signal });
     if (!res.ok) return null;
     const blob = await res.blob();
     if (/svg/.test(blob.type) || /\.svg(\?|#|$)/i.test(url) || url.startsWith('data:image/svg')) {
@@ -1174,6 +1385,8 @@ async function loadImage(url: string, ctx: Ctx): Promise<Loaded> {
     return { kind: 'raster', id };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -1245,6 +1458,7 @@ export async function serializeDocument(win: Window, opts: CaptureOptions): Prom
   const canvas = doc.createElement('canvas');
   canvas.width = canvas.height = 1;
   const ctx: Ctx = {
+    t: makeT(opts.lang ?? detectLang(win.navigator)),
     win,
     doc,
     opts,
@@ -1274,7 +1488,7 @@ export async function serializeDocument(win: Window, opts: CaptureOptions): Prom
   const bodyNode = serializeElement(body, ctx) as NFrame | null;
   const root: NFrame = {
     type: 'FRAME',
-    name: doc.title?.trim() || 'Protótipo',
+    name: doc.title?.trim() || ctx.t('layerPrototype'),
     x: 0,
     y: 0,
     w: vw,
@@ -1294,6 +1508,7 @@ export async function serializeDocument(win: Window, opts: CaptureOptions): Prom
       // Body sem margem: o próprio frame da página assume o layout e os filhos do body.
       root.fills.push(...bodyNode.fills);
       root.stroke = bodyNode.stroke;
+      root.strokesInLayout = bodyNode.strokesInLayout;
       root.effects = bodyNode.effects;
       root.children = bodyNode.children;
       if (bodyNode.layout) {

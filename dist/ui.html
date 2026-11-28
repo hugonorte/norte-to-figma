@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <style>
@@ -21,6 +21,7 @@
       .drop {
         border: 1.5px dashed var(--border); border-radius: 8px; padding: 20px 12px; text-align: center;
         cursor: pointer; background: var(--bg2); transition: border-color .15s;
+        user-select: none; -webkit-user-select: none;
       }
       .drop.over, .drop:hover { border-color: var(--brand); }
       .drop strong { display: block; font-weight: 600; margin-bottom: 4px; }
@@ -42,44 +43,69 @@
       button:disabled { opacity: .45; cursor: default; }
       #log { white-space: pre-wrap; color: var(--muted); min-height: 18px; max-height: 160px; overflow: auto; }
       #log.error { color: var(--danger); }
+      #log:empty { display: none; }
+      .status {
+        display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px;
+        background: var(--bg2); border: 1px solid var(--border);
+      }
+      .status[hidden] { display: none; }
+      .spinner {
+        flex: none; width: 14px; height: 14px; border-radius: 50%;
+        border: 2px solid var(--border); border-top-color: var(--brand); animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .status-text { flex: 1; min-width: 0; }
+      .status-text .slow { display: block; color: var(--muted); margin-top: 2px; }
+      .elapsed { color: var(--muted); font-variant-numeric: tabular-nums; }
+      button.link {
+        flex: none; padding: 2px 4px; border: 0; background: none; color: var(--brand); font-weight: 600;
+      }
+      button.link[hidden] { display: none; }
     </style>
   </head>
   <body>
     <main>
       <div>
         <h1>Norte to Figma</h1>
-        <div class="sub">Importa um protótipo HTML como camadas editáveis.</div>
+        <div class="sub" data-i18n="subtitle"></div>
       </div>
 
       <div class="drop" id="drop" tabindex="0">
-        <strong>Solte o arquivo aqui</strong>
-        <span id="fileLabel">ou clique para escolher (.html ou .norte.json)</span>
+        <strong data-i18n="dropTitle"></strong>
+        <span id="fileLabel" data-i18n="dropHint"></span>
         <input type="file" id="file" accept=".html,.htm,.json" hidden />
       </div>
 
       <fieldset id="viewports">
-        <legend>Larguras</legend>
+        <legend data-i18n="widths"></legend>
         <label><input type="checkbox" value="Desktop" data-w="1440" data-h="900" checked /> Desktop <small>1440 × 900</small></label>
         <label><input type="checkbox" value="Tablet" data-w="768" data-h="1024" /> Tablet <small>768 × 1024</small></label>
         <label><input type="checkbox" value="Mobile" data-w="390" data-h="844" /> Mobile <small>390 × 844</small></label>
         <div class="row">
-          <label><input type="checkbox" id="customOn" /> Personalizada</label>
+          <label><input type="checkbox" id="customOn" /> <span data-i18n="custom"></span></label>
           <input type="number" id="customW" value="1280" min="200" max="4000" /> ×
           <input type="number" id="customH" value="800" min="200" max="4000" />
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Opções</legend>
-        <label><input type="checkbox" id="optAutoLayout" checked /> Inferir auto-layout</label>
-        <label><input type="checkbox" id="optVariables" checked /> Criar variáveis de cor (:root)</label>
-        <label><input type="checkbox" id="optComponents" checked /> Componentes (data-figma-component)</label>
-        <label><input type="checkbox" id="optAnimations" checked /> Congelar animações no estado final</label>
+        <legend data-i18n="options"></legend>
+        <label><input type="checkbox" id="optAutoLayout" checked /> <span data-i18n="optAutoLayout"></span></label>
+        <label><input type="checkbox" id="optVariables" checked /> <span data-i18n="optVariables"></span></label>
+        <label><input type="checkbox" id="optComponents" checked /> <span data-i18n="optComponents"></span></label>
+        <label><input type="checkbox" id="optAnimations" checked /> <span data-i18n="optAnimations"></span></label>
       </fieldset>
 
       <div class="actions">
-        <button id="exportJson" disabled>Baixar .norte.json</button>
-        <button id="import" class="primary" disabled>Importar</button>
+        <button id="exportJson" disabled data-i18n="exportJson"></button>
+        <button id="import" class="primary" disabled data-i18n="import"></button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="status-text"><span id="statusText"></span><span class="slow" id="statusSlow" hidden></span></span>
+        <span class="elapsed" id="elapsed"></span>
+        <button class="link" id="cancel" type="button" data-i18n="cancel"></button>
       </div>
 
       <div id="log"></div>
@@ -89,6 +115,124 @@
   // src/shared/types.ts
   var NORTE_FORMAT = "norte-figma";
   var NORTE_VERSION = 1;
+
+  // src/shared/i18n.ts
+  function detectLang(nav) {
+    const list = [...nav?.languages || [], nav?.language || ""];
+    return list.some((l) => /^pt\b/i.test(l)) ? "pt" : "en";
+  }
+  var DICT = {
+    // UI estática
+    subtitle: { pt: "Importa um prot\xF3tipo HTML como camadas edit\xE1veis.", en: "Import an HTML prototype as editable layers." },
+    dropTitle: { pt: "Solte o arquivo aqui", en: "Drop your file here" },
+    dropHint: { pt: "ou clique para escolher (.html ou .norte.json)", en: "or click to choose (.html or .norte.json)" },
+    widths: { pt: "Larguras", en: "Widths" },
+    custom: { pt: "Personalizada", en: "Custom" },
+    options: { pt: "Op\xE7\xF5es", en: "Options" },
+    optAutoLayout: { pt: "Inferir auto-layout", en: "Infer auto layout" },
+    optVariables: { pt: "Criar vari\xE1veis de cor (:root)", en: "Create color variables (:root)" },
+    optComponents: { pt: "Componentes (data-figma-component)", en: "Components (data-figma-component)" },
+    optAnimations: { pt: "Congelar anima\xE7\xF5es no estado final", en: "Freeze animations at their end state" },
+    exportJson: { pt: "Baixar .norte.json", en: "Download .norte.json" },
+    import: { pt: "Importar", en: "Import" },
+    cancel: { pt: "Cancelar", en: "Cancel" },
+    // Arquivo
+    notPrototype: {
+      pt: '"{name}" n\xE3o \xE9 um prot\xF3tipo. Use um arquivo .html (ou um .norte.json gerado por este plugin).',
+      en: '"{name}" is not a prototype. Use an .html file (or a .norte.json created by this plugin).'
+    },
+    emptyFile: { pt: '"{name}" est\xE1 vazio.', en: '"{name}" is empty.' },
+    badJson: {
+      pt: '"{name}" n\xE3o \xE9 um JSON v\xE1lido (o arquivo pode estar incompleto ou ter sido editado). Gere de novo com "Baixar .norte.json".',
+      en: '"{name}" is not valid JSON (it may be incomplete or edited). Create it again with "Download .norte.json".'
+    },
+    notNorteJson: {
+      pt: '"{name}" n\xE3o \xE9 um arquivo do Norte to Figma. S\xF3 s\xE3o aceitos .norte.json gerados por este plugin.',
+      en: '"{name}" is not a Norte to Figma file. Only .norte.json files created by this plugin are accepted.'
+    },
+    jsonReady: {
+      pt: "{n} documento(s) pr\xE9-capturado(s). As larguras do arquivo ser\xE3o usadas.",
+      en: "{n} pre-captured document(s). The widths saved in the file will be used."
+    },
+    ready: { pt: "Pronto para importar.", en: "Ready to import." },
+    readyWidthsMeta: {
+      pt: "Pronto para importar. Larguras definidas no arquivo: {widths} px (voc\xEA pode mudar).",
+      en: "Ready to import. Widths set in the file: {widths} px (you can change them)."
+    },
+    readyWidthsMedia: {
+      pt: "Pronto para importar. Larguras sugeridas pelas media queries: {widths} px (voc\xEA pode mudar).",
+      en: "Ready to import. Widths suggested by the media queries: {widths} px (you can change them)."
+    },
+    // Progresso
+    preparing: { pt: "Preparando\u2026", en: "Preparing\u2026" },
+    loadingHtml: { pt: "Carregando o HTML\u2026", en: "Loading the HTML\u2026" },
+    loadingAssets: { pt: "Carregando fontes e imagens\u2026", en: "Loading fonts and images\u2026" },
+    waitingScripts: { pt: "Aguardando scripts da p\xE1gina\u2026", en: "Waiting for page scripts\u2026" },
+    readingLayout: { pt: "Lendo o layout\u2026", en: "Reading the layout\u2026" },
+    creatingLayers: { pt: "Criando camadas no Figma\u2026", en: "Creating layers in Figma\u2026" },
+    creatingLayersOf: { pt: "Criando camadas: {label} ({i}/{n})\u2026", en: "Creating layers: {label} ({i}/{n})\u2026" },
+    loadingFonts: { pt: "Carregando fontes\u2026", en: "Loading fonts\u2026" },
+    findingComponents: { pt: "Procurando componentes de importa\xE7\xF5es anteriores\u2026", en: "Looking for components from earlier imports\u2026" },
+    creatingVariables: { pt: "Criando vari\xE1veis de cor\u2026", en: "Creating color variables\u2026" },
+    slowCapture: {
+      pt: "Est\xE1 demorando mais que o normal. Voc\xEA pode cancelar e tentar com menos larguras.",
+      en: "This is taking longer than usual. You can cancel and try fewer widths."
+    },
+    slowBuild: { pt: "P\xE1gina grande: o Figma ainda est\xE1 criando as camadas.", en: "Large page: Figma is still creating the layers." },
+    // Resultado
+    cancelled: { pt: "Importa\xE7\xE3o cancelada.", en: "Import cancelled." },
+    jsonSaved: { pt: "Arquivo .norte.json gerado.", en: ".norte.json file created." },
+    done: { pt: "{n} frame(s) criado(s).", en: "{n} frame(s) created." },
+    warningsTitle: { pt: "Avisos:", en: "Warnings:" },
+    notifyDone: { pt: "Norte to Figma: {n} frame(s) importado(s).", en: "Norte to Figma: {n} frame(s) imported." },
+    notifyFailed: { pt: "Falha na importa\xE7\xE3o: {message}", en: "Import failed: {message}" },
+    // Erros
+    timeout: { pt: "Tempo esgotado ({s}s) em: {step}.", en: "Timed out ({s}s) while {step}." },
+    stepLoadHtml: { pt: "carregar o HTML", en: "loading the HTML" },
+    stepReadLayout: { pt: "ler o layout renderizado", en: "reading the rendered layout" },
+    noDocument: { pt: "N\xE3o foi poss\xEDvel acessar o documento renderizado.", en: "Could not access the rendered document." },
+    noWidths: { pt: "Escolha pelo menos uma largura.", en: "Choose at least one width." },
+    // Nomes de camadas criadas pelo plugin
+    layerIcons: { pt: "Norte \xB7 \xCDcones", en: "Norte \xB7 Icons" },
+    layerIcon: { pt: "\xCDcone", en: "Icon" },
+    layerUnavailable: { pt: "(indispon\xEDvel)", en: "(unavailable)" },
+    layerPrototype: { pt: "Prot\xF3tipo", en: "Prototype" },
+    layerBorderTop: { pt: "Borda superior", en: "Border top" },
+    layerBorderRight: { pt: "Borda direita", en: "Border right" },
+    layerBorderBottom: { pt: "Borda inferior", en: "Border bottom" },
+    layerBorderLeft: { pt: "Borda esquerda", en: "Border left" },
+    // Avisos da captura e da construção
+    wRepeatingGradient: {
+      pt: 'Gradientes "repeating-*" foram convertidos em gradientes simples.',
+      en: '"repeating-*" gradients were converted to simple gradients.'
+    },
+    wBgImages: {
+      pt: "Algumas imagens de fundo n\xE3o puderam ser baixadas (CORS ou URL relativa).",
+      en: "Some background images could not be downloaded (CORS or relative URL)."
+    },
+    wImages: {
+      pt: "Algumas imagens n\xE3o puderam ser baixadas (CORS, http:// ou URL relativa) e viraram placeholders cinza.",
+      en: "Some images could not be downloaded (CORS, http:// or relative URL) and became gray placeholders."
+    },
+    wCanvas: { pt: "Um <canvas> n\xE3o p\xF4de ser lido (conte\xFAdo de outra origem).", en: "A <canvas> could not be read (cross-origin content)." },
+    wMixedText: { pt: "Alguns trechos de texto com estilo misto foram simplificados.", en: "Some mixed-style text runs were simplified." },
+    wSvg: { pt: "Algum SVG n\xE3o p\xF4de ser interpretado pelo Figma e virou placeholder.", en: "An SVG could not be parsed by Figma and became a placeholder." },
+    wNestedComponent: {
+      pt: 'N\xE3o foi poss\xEDvel criar o componente "{name}" (componentes aninhados em componentes n\xE3o s\xE3o suportados).',
+      en: 'Could not create the component "{name}" (components nested inside components are not supported).'
+    },
+    wImageImport: { pt: "Alguma imagem n\xE3o p\xF4de ser importada pelo Figma.", en: "An image could not be imported by Figma." },
+    wFont: {
+      pt: 'Fonte "{font}" n\xE3o est\xE1 dispon\xEDvel no Figma; foi substitu\xEDda.',
+      en: 'Font "{font}" is not available in Figma and was replaced.'
+    }
+  };
+  function makeT(lang2) {
+    return (key, params) => {
+      const s = DICT[key][lang2] ?? DICT[key].en;
+      return params ? s.replace(/\{(\w+)\}/g, (m, k) => k in params ? String(params[k]) : m) : s;
+    };
+  }
 
   // src/capture/serializer.ts
   var BLOCK_DISPLAYS = /^(block|flex|grid|list-item|flow-root)$/;
@@ -263,8 +407,8 @@
   function linearTransform(deg, w, h) {
     const W = Math.max(w, 1);
     const H = Math.max(h, 1);
-    const t = deg * Math.PI / 180;
-    const dir = { x: Math.sin(t), y: -Math.cos(t) };
+    const t2 = deg * Math.PI / 180;
+    const dir = { x: Math.sin(t2), y: -Math.cos(t2) };
     const L = Math.abs(W * dir.x) + Math.abs(H * dir.y);
     const p0 = { x: W / 2 - dir.x * L / 2, y: H / 2 - dir.y * L / 2 };
     const p1 = { x: W / 2 + dir.x * L / 2, y: H / 2 + dir.y * L / 2 };
@@ -275,20 +419,70 @@
     const o = { x: p0.x / W - 0.5 * v.x, y: p0.y / H - 0.5 * v.y };
     return { transform: invert2x3([[u.x, v.x, o.x], [u.y, v.y, o.y]]), length: L };
   }
+  function radialTransform(spec, W, H) {
+    const [shapePart, atPart = ""] = spec.split(/\bat\b/);
+    const pos = atPart.trim().split(/\s+/).filter(Boolean);
+    const axis = (tok, size2, isX) => {
+      if (!tok || tok === "center") return size2 / 2;
+      if (tok === (isX ? "left" : "top")) return 0;
+      if (tok === (isX ? "right" : "bottom")) return size2;
+      if (tok.endsWith("%")) return parseFloat(tok) / 100 * size2;
+      return parseFloat(tok) || size2 / 2;
+    };
+    let px2 = pos[0];
+    let py = pos[1];
+    if (pos.length === 1 && (px2 === "top" || px2 === "bottom")) {
+      py = px2;
+      px2 = "center";
+    }
+    if (pos.length === 2 && (px2 === "top" || px2 === "bottom" || py === "left" || py === "right")) [px2, py] = [py, px2];
+    const cx = axis(px2, W, true);
+    const cy = axis(py, H, false);
+    const words = shapePart.trim().split(/\s+/).filter(Boolean);
+    const circle = words.includes("circle") || words.filter((x) => /px$/.test(x)).length === 1 && !words.includes("ellipse");
+    const lengths = words.filter((x) => /(px|%)$/.test(x));
+    const sx = { near: Math.min(cx, W - cx), far: Math.max(cx, W - cx) };
+    const sy = { near: Math.min(cy, H - cy), far: Math.max(cy, H - cy) };
+    const size = words.find((x) => /^(closest|farthest)-(side|corner)$/.test(x)) || "farthest-corner";
+    let rx;
+    let ry;
+    if (lengths.length) {
+      const len = (t2, ref) => t2.endsWith("%") ? parseFloat(t2) / 100 * ref : parseFloat(t2);
+      rx = len(lengths[0], W);
+      ry = lengths[1] ? len(lengths[1], H) : rx;
+    } else if (circle) {
+      const r = size === "closest-side" ? Math.min(sx.near, sy.near) : size === "farthest-side" ? Math.max(sx.far, sy.far) : size === "closest-corner" ? Math.hypot(sx.near, sy.near) : Math.hypot(sx.far, sy.far);
+      rx = ry = r;
+    } else {
+      const side = size.startsWith("closest") ? { x: sx.near, y: sy.near } : { x: sx.far, y: sy.far };
+      const k = size.endsWith("corner") ? Math.SQRT2 : 1;
+      rx = side.x * k;
+      ry = side.y * k;
+    }
+    rx = Math.max(rx, 0.01);
+    ry = Math.max(ry, 0.01);
+    const transform = [
+      [W * 0.5 / rx, 0, 0.5 - cx * 0.5 / rx],
+      [0, H * 0.5 / ry, 0.5 - cy * 0.5 / ry]
+    ];
+    return { transform, length: rx };
+  }
   function parseGradient(value, w, h, ctx) {
     const m = value.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/i);
     if (!m) return null;
-    if (m[1]) ctx.warnings.add('Gradientes "repeating-*" foram convertidos em gradientes simples.');
+    if (m[1]) ctx.warnings.add(ctx.t("wRepeatingGradient"));
     const radial = m[2].toLowerCase() === "radial";
     const args = splitTop(m[3]);
     let deg = 180;
+    let radialSpec = "";
     if (args.length && !extractColor(args[0]).color) {
       const first = args.shift();
       if (!radial) deg = angleOf(first) ?? 180;
+      else radialSpec = first;
     } else if (!radial && args.length && angleOf(args[0]) !== null) {
       deg = angleOf(args.shift());
     }
-    const { transform, length } = radial ? { transform: [[1, 0, 0], [0, 1, 0]], length: Math.max(w, h) / 2 } : linearTransform(deg, w, h);
+    const { transform, length } = radial ? radialTransform(radialSpec, w, h) : linearTransform(deg, w, h);
     const raw = [];
     for (const a of args) {
       const { color, rest } = extractColor(a);
@@ -340,7 +534,7 @@
             const scaleMode = size === "contain" ? "FIT" : size === "cover" ? "FILL" : rep.startsWith("repeat") && size === "auto" ? "TILE" : "FILL";
             paints.push({ type: "IMAGE", imageId: img.id, scaleMode });
           } else {
-            ctx.warnings.add("Algumas imagens de fundo n\xE3o puderam ser baixadas (CORS ou URL relativa).");
+            ctx.warnings.add(ctx.t("wBgImages"));
           }
           continue;
         }
@@ -350,19 +544,67 @@
     }
     return paints;
   }
-  function strokeOf(cs, ctx) {
-    const sides = ["Top", "Right", "Bottom", "Left"];
-    const weights = sides.map((s) => {
-      const style2 = cs[`border${s}Style`];
-      return style2 === "none" || style2 === "hidden" ? 0 : px(cs[`border${s}Width`]);
+  var SIDES = ["Top", "Right", "Bottom", "Left"];
+  function sideBorders(cs, ctx) {
+    return SIDES.map((s) => {
+      const style = cs[`border${s}Style`];
+      const w = style === "none" || style === "hidden" ? 0 : px(cs[`border${s}Width`]);
+      return { w, color: w > 0 ? parseColor(cs[`border${s}Color`], ctx) : null, style };
     });
-    const idx = weights.findIndex((w) => w > 0);
-    if (idx < 0) return void 0;
-    const side = sides[idx];
-    const color = parseColor(cs[`border${side}Color`], ctx);
-    if (!color) return void 0;
-    const style = cs[`border${side}Style`];
-    return { color, weights: weights.map(r2), dashed: style === "dashed" || style === "dotted" };
+  }
+  var rgbaKey = (c) => [c.r, c.g, c.b, c.a].map((v) => Math.round(v * 255)).join(",");
+  function strokeColorKey(sides) {
+    const count = /* @__PURE__ */ new Map();
+    for (const s of sides) {
+      if (!s.color) continue;
+      const k = rgbaKey(s.color);
+      const cur = count.get(k) || { n: 0, w: Infinity };
+      count.set(k, { n: cur.n + 1, w: Math.min(cur.w, s.w) });
+    }
+    let best = null;
+    let bestV = { n: 0, w: Infinity };
+    for (const [k, v] of count) {
+      if (v.n > bestV.n || v.n === bestV.n && v.w < bestV.w) {
+        best = k;
+        bestV = v;
+      }
+    }
+    return best;
+  }
+  function strokeOf(cs, ctx) {
+    const sides = sideBorders(cs, ctx);
+    const key = strokeColorKey(sides);
+    if (!key) return void 0;
+    const main = sides.find((s) => s.color && rgbaKey(s.color) === key);
+    const weights = sides.map((s) => s.color && rgbaKey(s.color) === key ? r2(s.w) : 0);
+    return { color: main.color, weights, dashed: main.style === "dashed" || main.style === "dotted" };
+  }
+  function borderBars(cs, b, ctx) {
+    const sides = sideBorders(cs, ctx);
+    const key = strokeColorKey(sides);
+    const bars = [];
+    sides.forEach((s, i) => {
+      if (!s.color || rgbaKey(s.color) === key) return;
+      const w = r2(s.w);
+      const geom = [
+        { x: b.x, y: b.y, w: b.w, h: w },
+        { x: b.x + b.w - w, y: b.y, w, h: b.h },
+        { x: b.x, y: b.y + b.h - w, w: b.w, h: w },
+        { x: b.x, y: b.y, w, h: b.h }
+      ][i];
+      bars.push({
+        type: "FRAME",
+        name: ctx.t(["layerBorderTop", "layerBorderRight", "layerBorderBottom", "layerBorderLeft"][i]),
+        ...geom,
+        fills: [{ type: "SOLID", color: s.color }],
+        clip: false,
+        children: [],
+        absolute: true,
+        sizingH: "FIXED",
+        sizingV: "FIXED"
+      });
+    });
+    return bars;
   }
   function radiusOf(cs, w, h) {
     const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
@@ -432,6 +674,13 @@
       ]
     };
   }
+  function isEmptyIconHost(el, ctx) {
+    if (el.children.length || (el.textContent || "").trim()) return false;
+    return ["::before", "::after"].some((p) => {
+      const m = (ctx.win.getComputedStyle(el, p).content || "").match(/^"([\s\S]*)"$/);
+      return !!m && !!m[1].trim() && [...m[1].replace(/\\(["\\])/g, "$1")].length <= 2;
+    });
+  }
   function isPureInline(el, ctx) {
     const cached = ctx.inlineCache.get(el);
     if (cached !== void 0) return cached;
@@ -444,6 +693,7 @@
       if (cs.display === "none") result = true;
       else if (cs.display !== "inline" && cs.display !== "contents") result = false;
       else if (hasBoxVisuals(cs, ctx) && el.getClientRects().length === 1) result = false;
+      else if (isEmptyIconHost(el, ctx)) result = false;
       else result = Array.from(el.children).every((c) => isPureInline(c, ctx));
     }
     ctx.inlineCache.set(el, result);
@@ -625,8 +875,8 @@
     let run = [];
     const flush = () => {
       if (run.length) {
-        const t = buildText(run, el, ctx, geom, box);
-        if (t) out.push(t);
+        const t2 = buildText(run, el, ctx, geom, box);
+        if (t2) out.push(t2);
         run = [];
       }
     };
@@ -662,6 +912,44 @@
     }
     return hasText;
   }
+  function iconFontNode(el, cs, b, ctx) {
+    if (el.children.length || (el.textContent || "").trim()) return null;
+    if (b.w < 1 || b.h < 1) return null;
+    for (const pseudo of ["::before", "::after"]) {
+      const ps = ctx.win.getComputedStyle(el, pseudo);
+      const m = (ps.content || "").match(/^"([\s\S]*)"$/);
+      if (!m) continue;
+      const text = m[1].replace(/\\(["\\])/g, "$1");
+      if (!text.trim() || [...text].length > 2) continue;
+      const scale = 2;
+      const canvas = ctx.doc.createElement("canvas");
+      canvas.width = Math.ceil(b.w * scale);
+      canvas.height = Math.ceil(b.h * scale);
+      const g = canvas.getContext("2d");
+      if (!g) return null;
+      g.scale(scale, scale);
+      g.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+      g.fillStyle = ps.color;
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      const mt = g.measureText(text);
+      const gw = mt.actualBoundingBoxRight + mt.actualBoundingBoxLeft;
+      const gh = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent;
+      if (gw <= 0 || gh <= 0) continue;
+      const x0 = b.w / 2 - (mt.actualBoundingBoxRight - mt.actualBoundingBoxLeft) / 2;
+      const y0 = b.h / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2;
+      g.fillText(text, x0, y0);
+      const b64 = canvas.toDataURL("image/png").split(",")[1];
+      if (!b64) return null;
+      const id = `img${++ctx.imageSeq}`;
+      ctx.images[id] = b64;
+      const frame = emptyFrame(el, cs, b, ctx);
+      frame.name = `${ctx.t("layerIcon")} \xB7 ${nameFor(el)}`;
+      frame.fills.push({ type: "IMAGE", imageId: id, scaleMode: "FIT" });
+      return frame;
+    }
+    return null;
+  }
   function serializeElement(el, ctx) {
     const tag = el.tagName.toUpperCase();
     if (SKIP_TAGS.has(tag) || el.hasAttribute("data-figma-ignore")) return null;
@@ -676,23 +964,37 @@
     if (tag === "CANVAS") return canvasNode(el, cs, b, ctx);
     if (tag === "VIDEO" || tag === "IFRAME" || tag === "OBJECT" || tag === "EMBED" || tag === "AUDIO") return placeholder(el, cs, b, ctx);
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return formControl(el, cs, b, ctx);
+    const icon = iconFontNode(el, cs, b, ctx);
+    if (icon) return icon;
     const noBox = !hasBoxVisuals(cs, ctx) && b.inset.every((v) => v === 0) && !el.hasAttribute("data-figma-component") && !(parseFloat(cs.opacity) < 1) && cs.position !== "absolute" && cs.position !== "fixed" && tag !== "BODY";
     if (noBox && isTextOnly(el, ctx)) {
-      const t = buildText(Array.from(el.childNodes), el, ctx, "content", b);
-      if (t && near(t.h, b.h, 2)) {
-        if (el.getAttribute("data-figma-name")) t.name = el.getAttribute("data-figma-name");
-        const m = ctx.meta.get(t);
+      const t2 = buildText(Array.from(el.childNodes), el, ctx, "content", b);
+      if (t2 && near(t2.h, b.h, 2)) {
+        if (el.getAttribute("data-figma-name")) t2.name = el.getAttribute("data-figma-name");
+        const m = ctx.meta.get(t2);
         m.grow = px(cs.flexGrow);
         m.alignSelf = cs.alignSelf;
         m.block = BLOCK_DISPLAYS.test(cs.display);
-        return t;
+        return t2;
       }
     }
     const frame = emptyFrame(el, cs, b, ctx);
     frame.children = collectChildren(el, ctx, b);
-    if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) return null;
+    if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) {
+      const parentDisplay = el.parentElement ? ctx.win.getComputedStyle(el.parentElement).display : "";
+      const occupiesSpace = b.w >= 0.5 || b.h >= 0.5;
+      if (!(occupiesSpace && /flex|grid/.test(parentDisplay) && frame.children.length === 0)) return null;
+    }
     inferLayout(frame, el, cs, b, ctx);
+    strokesIntoLayout(frame);
+    frame.children.push(...borderBars(cs, b, ctx));
     return frame;
+  }
+  function strokesIntoLayout(frame) {
+    if (!frame.layout || !frame.stroke) return;
+    const w = frame.stroke.weights;
+    frame.layout.padding = frame.layout.padding.map((p, i) => Math.max(0, r2(p - w[i])));
+    frame.strokesInLayout = true;
   }
   function svgNode(el, cs, b, ctx) {
     const clone = el.cloneNode(true);
@@ -747,11 +1049,12 @@
     frame.clip = true;
     if (loaded2 && loaded2.kind === "raster") {
       const fit = cs.objectFit;
-      frame.fills.push({ type: "IMAGE", imageId: loaded2.id, scaleMode: fit === "contain" || fit === "scale-down" || fit === "none" ? "FIT" : "FILL" });
+      const scaleMode = fit === "cover" ? "FILL" : fit === "contain" || fit === "scale-down" || fit === "none" ? "FIT" : "CROP";
+      frame.fills.push({ type: "IMAGE", imageId: loaded2.id, scaleMode });
     } else {
       frame.fills.push({ type: "SOLID", color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-      frame.name += " (indispon\xEDvel)";
-      ctx.warnings.add("Algumas imagens n\xE3o puderam ser baixadas (CORS ou URL relativa) e viraram placeholders cinza.");
+      frame.name += " " + ctx.t("layerUnavailable");
+      ctx.warnings.add(ctx.t("wImages"));
     }
     return frame;
   }
@@ -766,7 +1069,7 @@
       frame.fills.push({ type: "IMAGE", imageId: id, scaleMode: "FILL" });
     } catch {
       frame.fills.push({ type: "SOLID", color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-      ctx.warnings.add("Um <canvas> n\xE3o p\xF4de ser lido (conte\xFAdo de outra origem).");
+      ctx.warnings.add(ctx.t("wCanvas"));
     }
     return frame;
   }
@@ -815,7 +1118,7 @@
       const lh = lineHeightOf(cs) || style.fontSize * 1.25;
       const contentH = b.h - b.inset[0] - b.inset[2];
       const top = el.tagName.toUpperCase() === "TEXTAREA" ? 0 : Math.max(0, (contentH - lh) / 2);
-      const t = {
+      const t2 = {
         type: "TEXT",
         name: "",
         x: b.x + b.inset[3],
@@ -831,10 +1134,11 @@
         sizingH: "FILL",
         sizingV: "HUG"
       };
-      ctx.meta.set(t, metaOf(null, { hugV: true }));
-      frame.children = [t];
+      ctx.meta.set(t2, metaOf(null, { hugV: true }));
+      frame.children = [t2];
     }
     inferLayout(frame, el, cs, b, ctx);
+    strokesIntoLayout(frame);
     return frame;
   }
   function spanOf(n, horizontal) {
@@ -1047,8 +1351,10 @@
     return png || jpg || gif;
   }
   async function loadImage(url, ctx) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15e3);
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: abort.signal });
       if (!res.ok) return null;
       const blob = await res.blob();
       if (/svg/.test(blob.type) || /\.svg(\?|#|$)/i.test(url) || url.startsWith("data:image/svg")) {
@@ -1074,6 +1380,8 @@
       return { kind: "raster", id };
     } catch {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
   async function prefetchImages(ctx) {
@@ -1133,6 +1441,7 @@
     const canvas = doc.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = {
+      t: makeT(opts.lang ?? detectLang(win.navigator)),
       win,
       doc,
       opts,
@@ -1158,7 +1467,7 @@
     const bodyNode = serializeElement(body, ctx);
     const root = {
       type: "FRAME",
-      name: doc.title?.trim() || "Prot\xF3tipo",
+      name: doc.title?.trim() || ctx.t("layerPrototype"),
       x: 0,
       y: 0,
       w: vw,
@@ -1175,6 +1484,7 @@
       if (flush) {
         root.fills.push(...bodyNode.fills);
         root.stroke = bodyNode.stroke;
+        root.strokesInLayout = bodyNode.strokesInLayout;
         root.effects = bodyNode.effects;
         root.children = bodyNode.children;
         if (bodyNode.layout) {
@@ -1202,6 +1512,10 @@
   }
 
   // src/ui/ui.ts
+  var lang = detectLang(navigator);
+  var t = makeT(lang);
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((el) => el.textContent = t(el.dataset.i18n));
   var $ = (id) => document.getElementById(id);
   var drop = $("drop");
   var fileInput = $("file");
@@ -1219,23 +1533,63 @@
     btnImport.disabled = on || !loaded;
     btnExport.disabled = on || !loaded || loaded.kind !== "html";
   }
+  var PRESETS = [1440, 768, 390];
+  function suggestWidths(html) {
+    const meta = html.match(/<meta[^>]+name=["']figma-widths["'][^>]*content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*name=["']figma-widths["']/i);
+    if (meta) {
+      const widths2 = [...new Set(meta[1].split(/[\s,;]+/).map(Number).filter((w) => w >= 200 && w <= 4e3))];
+      if (widths2.length) return { widths: widths2, source: "meta" };
+    }
+    const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+    const bps = [...styles.matchAll(/@media[^{]*\((?:max|min)-width\s*:\s*(\d+(?:\.\d+)?)px\)/gi)].map((m) => +m[1]);
+    if (!bps.length) return null;
+    const widths = [1440];
+    if (bps.some((b) => b > 600 && b <= 1100)) widths.push(768);
+    if (bps.some((b) => b <= 1100)) widths.push(390);
+    return widths.length > 1 ? { widths, source: "media" } : null;
+  }
+  function applyWidths(widths) {
+    document.querySelectorAll("#viewports input[type=checkbox][data-w]").forEach((cb) => {
+      cb.checked = widths.includes(+cb.dataset.w);
+    });
+    const extra = widths.find((w) => !PRESETS.includes(w));
+    $("customOn").checked = extra !== void 0;
+    if (extra !== void 0) $("customW").value = String(extra);
+  }
   async function readFile(file) {
-    const text = await file.text();
     try {
+      if (!/\.(html?|json)$/i.test(file.name)) {
+        throw new Error(t("notPrototype", { name: file.name }));
+      }
+      const text = await file.text();
+      if (!text.trim()) throw new Error(t("emptyFile", { name: file.name }));
       if (/\.json$/i.test(file.name)) {
-        const data = JSON.parse(text);
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(t("badJson", { name: file.name }));
+        }
         const docs = Array.isArray(data) ? data : [data];
-        if (!docs.length || docs.some((d) => d.format !== NORTE_FORMAT)) throw new Error("JSON n\xE3o est\xE1 no formato norte-figma.");
+        if (!docs.length || docs.some((d) => !d || d.format !== NORTE_FORMAT)) {
+          throw new Error(t("notNorteJson", { name: file.name }));
+        }
         loaded = { kind: "json", name: file.name, docs };
       } else {
         loaded = { kind: "html", name: file.name, html: text };
       }
+      const suggestion = loaded.kind === "html" ? suggestWidths(loaded.html) : null;
+      document.querySelectorAll("#viewports input").forEach((i) => i.disabled = loaded.kind === "json");
+      $("viewports").style.opacity = loaded.kind === "json" ? "0.45" : "";
       fileLabel.innerHTML = "";
       const span = document.createElement("span");
       span.className = "file";
       span.textContent = file.name;
       fileLabel.appendChild(span);
-      setLog(loaded.kind === "json" ? `${loaded.docs.length} documento(s) pr\xE9-capturado(s). As larguras do arquivo ser\xE3o usadas.` : "Pronto para importar.");
+      if (loaded.kind === "html") applyWidths(suggestion ? suggestion.widths : [1440]);
+      setLog(
+        loaded.kind === "json" ? t("jsonReady", { n: loaded.docs.length }) : suggestion ? t(suggestion.source === "meta" ? "readyWidthsMeta" : "readyWidthsMedia", { widths: suggestion.widths.join(", ") }) : t("ready")
+      );
     } catch (e) {
       loaded = null;
       setLog(e instanceof Error ? e.message : String(e), true);
@@ -1268,6 +1622,7 @@
   }
   function options() {
     return {
+      lang,
       autoLayout: $("optAutoLayout").checked,
       colorVariables: $("optVariables").checked,
       components: $("optComponents").checked
@@ -1280,82 +1635,193 @@
     return inject + html;
   }
   var wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function render(html, vp, freeze, autoLayout) {
+  function withTimeout(p, ms, step2) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(t("timeout", { s: Math.round(ms / 1e3), step: step2 }))), ms);
+    });
+    return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+  }
+  function nextPaint(win) {
+    return Promise.race([new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(r))), wait(500)]);
+  }
+  function domSettled(doc, minMs = 1e3, quietMs = 500, maxMs = 5e3) {
+    return new Promise((resolve) => {
+      const start = Date.now();
+      let last = Date.now();
+      const obs = new MutationObserver(() => last = Date.now());
+      obs.observe(doc, { subtree: true, childList: true, characterData: true, attributes: true });
+      const tick = () => {
+        const now = Date.now();
+        if (now - start >= maxMs || now - start >= minMs && now - last >= quietMs) {
+          obs.disconnect();
+          resolve();
+        } else setTimeout(tick, 100);
+      };
+      setTimeout(tick, 100);
+    });
+  }
+  var Cancelled = class extends Error {
+    constructor() {
+      super("Cancelado.");
+    }
+  };
+  var SLOW_MS = 3e4;
+  var statusBox = $("status");
+  var statusText = $("statusText");
+  var statusSlow = $("statusSlow");
+  var elapsedEl = $("elapsed");
+  var btnCancel = $("cancel");
+  var job = null;
+  function startJob() {
+    const now = Date.now();
+    const j = {
+      cancelled: false,
+      sent: false,
+      startedAt: now,
+      lastStepAt: now,
+      timer: setInterval(() => {
+        const now2 = Date.now();
+        elapsedEl.textContent = `${Math.floor((now2 - j.startedAt) / 1e3)}s`;
+        const slow = now2 - j.lastStepAt > SLOW_MS;
+        statusSlow.hidden = !slow;
+        if (slow) statusSlow.textContent = j.sent ? t("slowBuild") : t("slowCapture");
+      }, 500)
+    };
+    job = j;
+    setLog("");
+    statusText.textContent = t("preparing");
+    statusSlow.hidden = true;
+    elapsedEl.textContent = "0s";
+    btnCancel.hidden = false;
+    statusBox.hidden = false;
+    busy(true);
+    return j;
+  }
+  function step(j, text) {
+    if (job !== j) return;
+    j.lastStepAt = Date.now();
+    statusText.textContent = text;
+    statusSlow.hidden = true;
+  }
+  function alive(j) {
+    if (j.cancelled || job !== j) throw new Cancelled();
+  }
+  function endJob(j) {
+    clearInterval(j.timer);
+    if (job !== j) return;
+    job = null;
+    statusBox.hidden = true;
+    busy(false);
+  }
+  btnCancel.addEventListener("click", () => {
+    if (!job || job.sent) return;
+    job.cancelled = true;
+    endJob(job);
+    setLog(t("cancelled"));
+  });
+  async function render(j, html, vp, freeze, autoLayout, prefix) {
     const iframe = document.createElement("iframe");
-    iframe.setAttribute("style", `position:fixed;left:-30000px;top:0;width:${vp.width}px;height:${vp.height}px;border:0;`);
-    const loadedPromise = new Promise((resolve, reject) => {
+    iframe.setAttribute(
+      "style",
+      `position:fixed;left:0;top:0;width:${vp.width}px;height:${vp.height}px;border:0;opacity:0;pointer-events:none;z-index:-1;`
+    );
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.tabIndex = -1;
+    const loadedPromise = new Promise((resolve) => {
       iframe.onload = () => resolve();
-      setTimeout(() => reject(new Error("Tempo esgotado carregando o HTML.")), 2e4);
     });
     iframe.srcdoc = prepareHtml(html, freeze);
     document.body.appendChild(iframe);
     try {
-      await loadedPromise;
+      step(j, prefix + t("loadingHtml"));
+      await withTimeout(loadedPromise, 2e4, t("stepLoadHtml"));
+      alive(j);
       const win = iframe.contentWindow;
       const doc = iframe.contentDocument;
+      if (!win || !doc) throw new Error(t("noDocument"));
+      step(j, prefix + t("loadingAssets"));
       await Promise.race([doc.fonts.ready, wait(5e3)]);
+      alive(j);
       await Promise.race([
         Promise.all(Array.from(doc.images).map((img) => img.complete ? null : img.decode().catch(() => null))),
         wait(8e3)
       ]);
+      alive(j);
+      step(j, prefix + t("waitingScripts"));
       await wait(freeze ? 300 : 800);
-      await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(r)));
-      return await serializeDocument(win, { autoLayout, viewportLabel: vp.label });
+      await domSettled(doc);
+      await nextPaint(win);
+      alive(j);
+      step(j, prefix + t("readingLayout"));
+      const result = await withTimeout(serializeDocument(win, { autoLayout, viewportLabel: vp.label, lang }), 6e4, t("stepReadLayout"));
+      alive(j);
+      return result;
     } finally {
       iframe.remove();
     }
   }
-  async function capture() {
+  async function capture(j) {
     if (!loaded) return [];
     if (loaded.kind === "json") return loaded.docs;
     const vps = viewports();
-    if (!vps.length) throw new Error("Escolha pelo menos uma largura.");
+    if (!vps.length) throw new Error(t("noWidths"));
     const freeze = $("optAnimations").checked;
     const docs = [];
-    for (const vp of vps) {
-      setLog(`Renderizando ${vp.label} (${vp.width}px)\u2026`);
-      docs.push(await render(loaded.html, vp, freeze, options().autoLayout));
+    for (const [i, vp] of vps.entries()) {
+      const prefix = vps.length > 1 ? `${vp.label} (${i + 1}/${vps.length}) \xB7 ` : `${vp.label} \xB7 `;
+      docs.push(await render(j, loaded.html, vp, freeze, options().autoLayout, prefix));
     }
     return docs;
   }
   btnImport.addEventListener("click", async () => {
-    busy(true);
+    const j = startJob();
     try {
-      const documents = await capture();
-      setLog("Enviando para o Figma\u2026");
+      const documents = await capture(j);
+      alive(j);
+      step(j, t("creatingLayers"));
+      j.sent = true;
+      btnCancel.hidden = true;
       send({ type: "build", documents, options: options() });
     } catch (e) {
+      if (e instanceof Cancelled) return;
+      endJob(j);
       setLog(e instanceof Error ? e.message : String(e), true);
-      busy(false);
     }
   });
   btnExport.addEventListener("click", async () => {
-    busy(true);
+    const j = startJob();
     try {
-      const documents = await capture();
+      const documents = await capture(j);
+      alive(j);
       const blob = new Blob([JSON.stringify(documents.length === 1 ? documents[0] : documents)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = (loaded?.name || "prototipo").replace(/\.html?$/i, "") + ".norte.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
-      setLog("Arquivo .norte.json gerado.");
+      endJob(j);
+      setLog(t("jsonSaved"));
     } catch (e) {
+      if (e instanceof Cancelled) return;
+      endJob(j);
       setLog(e instanceof Error ? e.message : String(e), true);
     }
-    busy(false);
   });
   window.onmessage = (e) => {
     const msg = e.data?.pluginMessage;
     if (!msg) return;
-    if (msg.type === "progress") setLog(msg.message);
+    if (msg.type === "progress") {
+      if (job) step(job, msg.message);
+      else setLog(msg.message);
+    }
     if (msg.type === "done") {
+      if (job) endJob(job);
       setLog(msg.message);
-      busy(false);
     }
     if (msg.type === "error") {
+      if (job) endJob(job);
       setLog(msg.message, true);
-      busy(false);
     }
   };
 })();

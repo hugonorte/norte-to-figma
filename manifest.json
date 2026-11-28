@@ -1,6 +1,6 @@
 {
   "name": "Norte to Figma",
-  "id": "norte-to-figma-dev",
+  "id": "1708512448319239241",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
@@ -8,6 +8,6 @@
   "documentAccess": "dynamic-page",
   "networkAccess": {
     "allowedDomains": ["*"],
-    "reasoning": "O protótipo HTML importado pode referenciar fontes e imagens de qualquer domínio (Google Fonts, CDNs de imagens). O plugin baixa esses recursos para renderizar o protótipo e embutir as imagens no arquivo do Figma."
+    "reasoning": "The plugin renders the user's own HTML prototype locally, and that HTML can reference fonts, stylesheets and images on any domain (Google Fonts, icon fonts, image CDNs). These resources are fetched only to render the prototype and to embed its images in the Figma file. No data is sent to any server owned by the plugin."
   }
 }

@@ -29,7 +29,7 @@ const harness = await esbuild.build({
     contents: `
       import { serializeDocument } from './src/capture/serializer';
       window.addEventListener('load', async () => {
-        await document.fonts.ready;
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]);
         await new Promise((r) => setTimeout(r, 300));
         let out;
         try { out = JSON.stringify(await serializeDocument(window, { autoLayout: true, viewportLabel: '${width}px' })); }
@@ -51,13 +51,21 @@ const page = (/<meta[^>]+charset/i.test(html) ? html : `<meta charset="utf-8">${
 const pagePath = resolve(outDir, 'harness.html');
 writeFileSync(pagePath, page);
 
-const dom = execFileSync(
-  browser,
-  ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${width},900`, '--virtual-time-budget=15000', '--dump-dom', pathToFileURL(pagePath).href],
-  { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
-);
-const m = dom.match(/<pre id="norte-out">([^<]+)<\/pre>/);
-if (!m) throw new Error('A captura não produziu saída. Trecho do DOM:\n' + dom.slice(0, 800));
+// Páginas com imagens/fontes remotas às vezes não terminam de carregar dentro do orçamento de tempo:
+// tenta de novo com mais tempo antes de desistir.
+let m = null;
+for (const budget of [15000, 40000, 90000]) {
+  const dom = execFileSync(
+    browser,
+    ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${width},900`, `--virtual-time-budget=${budget}`, '--dump-dom', pathToFileURL(pagePath).href],
+    { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+  );
+  // Só aceita base64 de verdade: o próprio script do harness contém o texto '<pre id="norte-out">'.
+  m = dom.match(/<pre id="norte-out">([A-Za-z0-9+/=]+)<\/pre>/);
+  if (m) break;
+  console.warn(`A página não terminou de carregar em ${budget / 1000}s (tempo virtual); tentando de novo com mais tempo…`);
+}
+if (!m) throw new Error('A captura não produziu saída: a página não terminou de carregar (rede lenta ou recurso travado).');
 const json = Buffer.from(m[1], 'base64').toString('utf8');
 const doc = JSON.parse(json);
 if (doc.error) throw new Error(doc.error);

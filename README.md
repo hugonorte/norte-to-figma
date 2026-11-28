@@ -7,8 +7,8 @@ frames com auto-layout, textos com estilos mistos, vetores SVG, imagens, variáv
 Claude (chat) ──► prototypes/tela.html ──► artefato (preview)
                           │
                           ▼
-        Plugin "Norte to Figma" no Figma Desktop
-   renderiza o HTML num iframe (Chromium) em 1+ larguras
+   Plugin "Norte to Figma" (Figma no navegador ou Desktop)
+   renderiza o HTML num iframe em 1+ larguras
    ──► mede layout + estilos ──► formato norte (JSON)
    ──► cria frames / auto-layout / textos / variáveis / componentes
 ```
@@ -30,9 +30,12 @@ O **`.norte.json`** é o formato intermediário (geometria + estilos já resolvi
 
 SVG e imagens **não** servem como formato de troca: viram vetores ou bitmaps planos, sem auto-layout nem texto editável.
 
-## Instalação (uma vez)
+## Instalação
 
-Requer Node 18+ e o **Figma Desktop**, porque plugins em desenvolvimento só rodam no app.
+**Usuários:** depois de publicado, o plugin fica na Comunidade do Figma e funciona no Figma do navegador e no Desktop,
+sem instalar nada. A interface aparece em português ou inglês, conforme o idioma do navegador/Figma.
+
+**Desenvolvimento:** requer Node 18+ e o **Figma Desktop**, porque plugins em desenvolvimento só rodam no app.
 
 ```bash
 npm install
@@ -74,7 +77,10 @@ Depois ele fica em **Plugins → Development → Norte to Figma**.
 | `--color-*` em `:root` | Variáveis de cor ligadas aos fills |
 | `data-figma-component` | Componente + instâncias com overrides |
 
-Limitações conhecidas: pseudo-elementos (`::before/::after`), marcadores de lista, `transform` (rotação),
+Ícones de fonte (Font Awesome, Glyphicons, Material Icons via `::before`/`::after` num elemento vazio) viram imagens 2x
+do glifo, desenhadas com a fonte que a página carregou.
+
+Limitações conhecidas: outros pseudo-elementos (`::before/::after` com texto ou decoração), marcadores de lista, `transform` (rotação),
 fontes que não existem no Figma (substituídas por Inter, com aviso) e imagens sem CORS (viram placeholder).
 Convenções para obter o melhor resultado estão em [CLAUDE.md](CLAUDE.md).
 
@@ -87,12 +93,17 @@ node scripts/test-capture.mjs prototypes/exemplo-dashboard.html 1440
 Renderiza no Edge/Chrome headless, roda o mesmo serializador do plugin, imprime a árvore com o auto-layout
 inferido e salva o `.norte.json` em `.test-output/`.
 
+## Publicação
+
+Material do anúncio (ícone, capa, textos em inglês, respostas de segurança de dados) em [publish/](publish/LISTING.md).
+
 ## Estrutura
 
 ```
 manifest.json            manifest do plugin (aponta para dist/)
 build.mjs                build com esbuild (UI com script inline)
 src/shared/types.ts      formato norte (contrato entre captura e construção)
+src/shared/i18n.ts       textos da interface em português e inglês
 src/capture/serializer.ts DOM renderizado → formato norte (inferência de auto-layout)
 src/capture/capture.ts   versão "console do DevTools" da captura
 src/ui/                  UI do plugin (renderiza o HTML num iframe oculto)
