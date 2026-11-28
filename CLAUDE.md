@@ -19,6 +19,8 @@ fica idêntico e idiomático no Figma:
 - Um único `.html` autocontido: CSS em `<style>`, sem build, sem caminhos relativos para assets.
 - `<meta charset="utf-8">` e um `<title>`, que vira o nome do frame no Figma.
 - `body { margin: 0 }` e um contêiner raiz. Responsividade com media queries: o plugin renderiza em cada largura escolhida.
+- `<meta name="figma-widths" content="1440,768,390">` com as larguras em que o protótipo foi pensado: o plugin já abre
+  com elas marcadas. Sem a meta, ele sugere pelas media queries (sem media query = só Desktop).
 
 **Layout → auto-layout**
 - Use **flexbox com `gap`** para todo espaçamento entre irmãos. Margens entre irmãos funcionam, mas viram padding geométrico ou posição absoluta.
@@ -35,7 +37,9 @@ fica idêntico e idiomático no Figma:
 **Texto**
 - Cada texto no seu elemento (`<h1>`, `<p>`, `<span>`). Negrito, itálico, cor e links inline viram estilos mistos no mesmo nó de texto.
 - Prefira fontes do Google Fonts (Inter, Roboto, Manrope, IBM Plex...), que existem no Figma.
-- `::before` / `::after` com `content` **não** são importados. Os marcadores de `<ul>`/`<ol>` também não: use bullets explícitos.
+- `::before` / `::after` com `content` **não** são importados (exceção: ícone de fonte num elemento vazio, que vira imagem).
+  Os marcadores de `<ul>`/`<ol>` também não: use bullets explícitos.
+- `<img>` com largura e altura fixas sem `object-fit` estica a imagem (como no navegador). Use `object-fit: cover` para recortar.
 
 **Ícones e imagens**
 - Ícones como `<svg>` inline com `stroke/fill="currentColor"` viram vetores editáveis.

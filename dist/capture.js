@@ -1,5 +1,123 @@
 "use strict";
 (() => {
+  // src/shared/i18n.ts
+  function detectLang(nav) {
+    const list = [...nav?.languages || [], nav?.language || ""];
+    return list.some((l) => /^pt\b/i.test(l)) ? "pt" : "en";
+  }
+  var DICT = {
+    // UI estática
+    subtitle: { pt: "Importa um prot\xF3tipo HTML como camadas edit\xE1veis.", en: "Import an HTML prototype as editable layers." },
+    dropTitle: { pt: "Solte o arquivo aqui", en: "Drop your file here" },
+    dropHint: { pt: "ou clique para escolher (.html ou .norte.json)", en: "or click to choose (.html or .norte.json)" },
+    widths: { pt: "Larguras", en: "Widths" },
+    custom: { pt: "Personalizada", en: "Custom" },
+    options: { pt: "Op\xE7\xF5es", en: "Options" },
+    optAutoLayout: { pt: "Inferir auto-layout", en: "Infer auto layout" },
+    optVariables: { pt: "Criar vari\xE1veis de cor (:root)", en: "Create color variables (:root)" },
+    optComponents: { pt: "Componentes (data-figma-component)", en: "Components (data-figma-component)" },
+    optAnimations: { pt: "Congelar anima\xE7\xF5es no estado final", en: "Freeze animations at their end state" },
+    exportJson: { pt: "Baixar .norte.json", en: "Download .norte.json" },
+    import: { pt: "Importar", en: "Import" },
+    cancel: { pt: "Cancelar", en: "Cancel" },
+    // Arquivo
+    notPrototype: {
+      pt: '"{name}" n\xE3o \xE9 um prot\xF3tipo. Use um arquivo .html (ou um .norte.json gerado por este plugin).',
+      en: '"{name}" is not a prototype. Use an .html file (or a .norte.json created by this plugin).'
+    },
+    emptyFile: { pt: '"{name}" est\xE1 vazio.', en: '"{name}" is empty.' },
+    badJson: {
+      pt: '"{name}" n\xE3o \xE9 um JSON v\xE1lido (o arquivo pode estar incompleto ou ter sido editado). Gere de novo com "Baixar .norte.json".',
+      en: '"{name}" is not valid JSON (it may be incomplete or edited). Create it again with "Download .norte.json".'
+    },
+    notNorteJson: {
+      pt: '"{name}" n\xE3o \xE9 um arquivo do Norte to Figma. S\xF3 s\xE3o aceitos .norte.json gerados por este plugin.',
+      en: '"{name}" is not a Norte to Figma file. Only .norte.json files created by this plugin are accepted.'
+    },
+    jsonReady: {
+      pt: "{n} documento(s) pr\xE9-capturado(s). As larguras do arquivo ser\xE3o usadas.",
+      en: "{n} pre-captured document(s). The widths saved in the file will be used."
+    },
+    ready: { pt: "Pronto para importar.", en: "Ready to import." },
+    readyWidthsMeta: {
+      pt: "Pronto para importar. Larguras definidas no arquivo: {widths} px (voc\xEA pode mudar).",
+      en: "Ready to import. Widths set in the file: {widths} px (you can change them)."
+    },
+    readyWidthsMedia: {
+      pt: "Pronto para importar. Larguras sugeridas pelas media queries: {widths} px (voc\xEA pode mudar).",
+      en: "Ready to import. Widths suggested by the media queries: {widths} px (you can change them)."
+    },
+    // Progresso
+    preparing: { pt: "Preparando\u2026", en: "Preparing\u2026" },
+    loadingHtml: { pt: "Carregando o HTML\u2026", en: "Loading the HTML\u2026" },
+    loadingAssets: { pt: "Carregando fontes e imagens\u2026", en: "Loading fonts and images\u2026" },
+    waitingScripts: { pt: "Aguardando scripts da p\xE1gina\u2026", en: "Waiting for page scripts\u2026" },
+    readingLayout: { pt: "Lendo o layout\u2026", en: "Reading the layout\u2026" },
+    creatingLayers: { pt: "Criando camadas no Figma\u2026", en: "Creating layers in Figma\u2026" },
+    creatingLayersOf: { pt: "Criando camadas: {label} ({i}/{n})\u2026", en: "Creating layers: {label} ({i}/{n})\u2026" },
+    loadingFonts: { pt: "Carregando fontes\u2026", en: "Loading fonts\u2026" },
+    findingComponents: { pt: "Procurando componentes de importa\xE7\xF5es anteriores\u2026", en: "Looking for components from earlier imports\u2026" },
+    creatingVariables: { pt: "Criando vari\xE1veis de cor\u2026", en: "Creating color variables\u2026" },
+    slowCapture: {
+      pt: "Est\xE1 demorando mais que o normal. Voc\xEA pode cancelar e tentar com menos larguras.",
+      en: "This is taking longer than usual. You can cancel and try fewer widths."
+    },
+    slowBuild: { pt: "P\xE1gina grande: o Figma ainda est\xE1 criando as camadas.", en: "Large page: Figma is still creating the layers." },
+    // Resultado
+    cancelled: { pt: "Importa\xE7\xE3o cancelada.", en: "Import cancelled." },
+    jsonSaved: { pt: "Arquivo .norte.json gerado.", en: ".norte.json file created." },
+    done: { pt: "{n} frame(s) criado(s).", en: "{n} frame(s) created." },
+    warningsTitle: { pt: "Avisos:", en: "Warnings:" },
+    notifyDone: { pt: "Norte to Figma: {n} frame(s) importado(s).", en: "Norte to Figma: {n} frame(s) imported." },
+    notifyFailed: { pt: "Falha na importa\xE7\xE3o: {message}", en: "Import failed: {message}" },
+    // Erros
+    timeout: { pt: "Tempo esgotado ({s}s) em: {step}.", en: "Timed out ({s}s) while {step}." },
+    stepLoadHtml: { pt: "carregar o HTML", en: "loading the HTML" },
+    stepReadLayout: { pt: "ler o layout renderizado", en: "reading the rendered layout" },
+    noDocument: { pt: "N\xE3o foi poss\xEDvel acessar o documento renderizado.", en: "Could not access the rendered document." },
+    noWidths: { pt: "Escolha pelo menos uma largura.", en: "Choose at least one width." },
+    // Nomes de camadas criadas pelo plugin
+    layerIcons: { pt: "Norte \xB7 \xCDcones", en: "Norte \xB7 Icons" },
+    layerIcon: { pt: "\xCDcone", en: "Icon" },
+    layerUnavailable: { pt: "(indispon\xEDvel)", en: "(unavailable)" },
+    layerPrototype: { pt: "Prot\xF3tipo", en: "Prototype" },
+    layerBorderTop: { pt: "Borda superior", en: "Border top" },
+    layerBorderRight: { pt: "Borda direita", en: "Border right" },
+    layerBorderBottom: { pt: "Borda inferior", en: "Border bottom" },
+    layerBorderLeft: { pt: "Borda esquerda", en: "Border left" },
+    // Avisos da captura e da construção
+    wRepeatingGradient: {
+      pt: 'Gradientes "repeating-*" foram convertidos em gradientes simples.',
+      en: '"repeating-*" gradients were converted to simple gradients.'
+    },
+    wBgImages: {
+      pt: "Algumas imagens de fundo n\xE3o puderam ser baixadas (CORS ou URL relativa).",
+      en: "Some background images could not be downloaded (CORS or relative URL)."
+    },
+    wImages: {
+      pt: "Algumas imagens n\xE3o puderam ser baixadas (CORS, http:// ou URL relativa) e viraram placeholders cinza.",
+      en: "Some images could not be downloaded (CORS, http:// or relative URL) and became gray placeholders."
+    },
+    wCanvas: { pt: "Um <canvas> n\xE3o p\xF4de ser lido (conte\xFAdo de outra origem).", en: "A <canvas> could not be read (cross-origin content)." },
+    wMixedText: { pt: "Alguns trechos de texto com estilo misto foram simplificados.", en: "Some mixed-style text runs were simplified." },
+    wSvg: { pt: "Algum SVG n\xE3o p\xF4de ser interpretado pelo Figma e virou placeholder.", en: "An SVG could not be parsed by Figma and became a placeholder." },
+    wNestedComponent: {
+      pt: 'N\xE3o foi poss\xEDvel criar o componente "{name}" (componentes aninhados em componentes n\xE3o s\xE3o suportados).',
+      en: 'Could not create the component "{name}" (components nested inside components are not supported).'
+    },
+    wImageImport: { pt: "Alguma imagem n\xE3o p\xF4de ser importada pelo Figma.", en: "An image could not be imported by Figma." },
+    wFont: {
+      pt: 'Fonte "{font}" n\xE3o est\xE1 dispon\xEDvel no Figma; foi substitu\xEDda.',
+      en: 'Font "{font}" is not available in Figma and was replaced.'
+    }
+  };
+  function makeT(lang) {
+    return (key, params) => {
+      const s = DICT[key][lang] ?? DICT[key].en;
+      return params ? s.replace(/\{(\w+)\}/g, (m, k) => k in params ? String(params[k]) : m) : s;
+    };
+  }
+
   // src/shared/types.ts
   var NORTE_FORMAT = "norte-figma";
   var NORTE_VERSION = 1;
@@ -189,20 +307,70 @@
     const o = { x: p0.x / W - 0.5 * v.x, y: p0.y / H - 0.5 * v.y };
     return { transform: invert2x3([[u.x, v.x, o.x], [u.y, v.y, o.y]]), length: L };
   }
+  function radialTransform(spec, W, H) {
+    const [shapePart, atPart = ""] = spec.split(/\bat\b/);
+    const pos = atPart.trim().split(/\s+/).filter(Boolean);
+    const axis = (tok, size2, isX) => {
+      if (!tok || tok === "center") return size2 / 2;
+      if (tok === (isX ? "left" : "top")) return 0;
+      if (tok === (isX ? "right" : "bottom")) return size2;
+      if (tok.endsWith("%")) return parseFloat(tok) / 100 * size2;
+      return parseFloat(tok) || size2 / 2;
+    };
+    let px2 = pos[0];
+    let py = pos[1];
+    if (pos.length === 1 && (px2 === "top" || px2 === "bottom")) {
+      py = px2;
+      px2 = "center";
+    }
+    if (pos.length === 2 && (px2 === "top" || px2 === "bottom" || py === "left" || py === "right")) [px2, py] = [py, px2];
+    const cx = axis(px2, W, true);
+    const cy = axis(py, H, false);
+    const words = shapePart.trim().split(/\s+/).filter(Boolean);
+    const circle = words.includes("circle") || words.filter((x) => /px$/.test(x)).length === 1 && !words.includes("ellipse");
+    const lengths = words.filter((x) => /(px|%)$/.test(x));
+    const sx = { near: Math.min(cx, W - cx), far: Math.max(cx, W - cx) };
+    const sy = { near: Math.min(cy, H - cy), far: Math.max(cy, H - cy) };
+    const size = words.find((x) => /^(closest|farthest)-(side|corner)$/.test(x)) || "farthest-corner";
+    let rx;
+    let ry;
+    if (lengths.length) {
+      const len = (t, ref) => t.endsWith("%") ? parseFloat(t) / 100 * ref : parseFloat(t);
+      rx = len(lengths[0], W);
+      ry = lengths[1] ? len(lengths[1], H) : rx;
+    } else if (circle) {
+      const r = size === "closest-side" ? Math.min(sx.near, sy.near) : size === "farthest-side" ? Math.max(sx.far, sy.far) : size === "closest-corner" ? Math.hypot(sx.near, sy.near) : Math.hypot(sx.far, sy.far);
+      rx = ry = r;
+    } else {
+      const side = size.startsWith("closest") ? { x: sx.near, y: sy.near } : { x: sx.far, y: sy.far };
+      const k = size.endsWith("corner") ? Math.SQRT2 : 1;
+      rx = side.x * k;
+      ry = side.y * k;
+    }
+    rx = Math.max(rx, 0.01);
+    ry = Math.max(ry, 0.01);
+    const transform = [
+      [W * 0.5 / rx, 0, 0.5 - cx * 0.5 / rx],
+      [0, H * 0.5 / ry, 0.5 - cy * 0.5 / ry]
+    ];
+    return { transform, length: rx };
+  }
   function parseGradient(value, w, h, ctx) {
     const m = value.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/i);
     if (!m) return null;
-    if (m[1]) ctx.warnings.add('Gradientes "repeating-*" foram convertidos em gradientes simples.');
+    if (m[1]) ctx.warnings.add(ctx.t("wRepeatingGradient"));
     const radial = m[2].toLowerCase() === "radial";
     const args = splitTop(m[3]);
     let deg = 180;
+    let radialSpec = "";
     if (args.length && !extractColor(args[0]).color) {
       const first = args.shift();
       if (!radial) deg = angleOf(first) ?? 180;
+      else radialSpec = first;
     } else if (!radial && args.length && angleOf(args[0]) !== null) {
       deg = angleOf(args.shift());
     }
-    const { transform, length } = radial ? { transform: [[1, 0, 0], [0, 1, 0]], length: Math.max(w, h) / 2 } : linearTransform(deg, w, h);
+    const { transform, length } = radial ? radialTransform(radialSpec, w, h) : linearTransform(deg, w, h);
     const raw = [];
     for (const a of args) {
       const { color, rest } = extractColor(a);
@@ -254,7 +422,7 @@
             const scaleMode = size === "contain" ? "FIT" : size === "cover" ? "FILL" : rep.startsWith("repeat") && size === "auto" ? "TILE" : "FILL";
             paints.push({ type: "IMAGE", imageId: img.id, scaleMode });
           } else {
-            ctx.warnings.add("Algumas imagens de fundo n\xE3o puderam ser baixadas (CORS ou URL relativa).");
+            ctx.warnings.add(ctx.t("wBgImages"));
           }
           continue;
         }
@@ -264,19 +432,67 @@
     }
     return paints;
   }
-  function strokeOf(cs, ctx) {
-    const sides = ["Top", "Right", "Bottom", "Left"];
-    const weights = sides.map((s) => {
-      const style2 = cs[`border${s}Style`];
-      return style2 === "none" || style2 === "hidden" ? 0 : px(cs[`border${s}Width`]);
+  var SIDES = ["Top", "Right", "Bottom", "Left"];
+  function sideBorders(cs, ctx) {
+    return SIDES.map((s) => {
+      const style = cs[`border${s}Style`];
+      const w = style === "none" || style === "hidden" ? 0 : px(cs[`border${s}Width`]);
+      return { w, color: w > 0 ? parseColor(cs[`border${s}Color`], ctx) : null, style };
     });
-    const idx = weights.findIndex((w) => w > 0);
-    if (idx < 0) return void 0;
-    const side = sides[idx];
-    const color = parseColor(cs[`border${side}Color`], ctx);
-    if (!color) return void 0;
-    const style = cs[`border${side}Style`];
-    return { color, weights: weights.map(r2), dashed: style === "dashed" || style === "dotted" };
+  }
+  var rgbaKey = (c) => [c.r, c.g, c.b, c.a].map((v) => Math.round(v * 255)).join(",");
+  function strokeColorKey(sides) {
+    const count = /* @__PURE__ */ new Map();
+    for (const s of sides) {
+      if (!s.color) continue;
+      const k = rgbaKey(s.color);
+      const cur = count.get(k) || { n: 0, w: Infinity };
+      count.set(k, { n: cur.n + 1, w: Math.min(cur.w, s.w) });
+    }
+    let best = null;
+    let bestV = { n: 0, w: Infinity };
+    for (const [k, v] of count) {
+      if (v.n > bestV.n || v.n === bestV.n && v.w < bestV.w) {
+        best = k;
+        bestV = v;
+      }
+    }
+    return best;
+  }
+  function strokeOf(cs, ctx) {
+    const sides = sideBorders(cs, ctx);
+    const key = strokeColorKey(sides);
+    if (!key) return void 0;
+    const main = sides.find((s) => s.color && rgbaKey(s.color) === key);
+    const weights = sides.map((s) => s.color && rgbaKey(s.color) === key ? r2(s.w) : 0);
+    return { color: main.color, weights, dashed: main.style === "dashed" || main.style === "dotted" };
+  }
+  function borderBars(cs, b, ctx) {
+    const sides = sideBorders(cs, ctx);
+    const key = strokeColorKey(sides);
+    const bars = [];
+    sides.forEach((s, i) => {
+      if (!s.color || rgbaKey(s.color) === key) return;
+      const w = r2(s.w);
+      const geom = [
+        { x: b.x, y: b.y, w: b.w, h: w },
+        { x: b.x + b.w - w, y: b.y, w, h: b.h },
+        { x: b.x, y: b.y + b.h - w, w: b.w, h: w },
+        { x: b.x, y: b.y, w, h: b.h }
+      ][i];
+      bars.push({
+        type: "FRAME",
+        name: ctx.t(["layerBorderTop", "layerBorderRight", "layerBorderBottom", "layerBorderLeft"][i]),
+        ...geom,
+        fills: [{ type: "SOLID", color: s.color }],
+        clip: false,
+        children: [],
+        absolute: true,
+        sizingH: "FIXED",
+        sizingV: "FIXED"
+      });
+    });
+    return bars;
   }
   function radiusOf(cs, w, h) {
     const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
@@ -346,6 +562,13 @@
       ]
     };
   }
+  function isEmptyIconHost(el, ctx) {
+    if (el.children.length || (el.textContent || "").trim()) return false;
+    return ["::before", "::after"].some((p) => {
+      const m = (ctx.win.getComputedStyle(el, p).content || "").match(/^"([\s\S]*)"$/);
+      return !!m && !!m[1].trim() && [...m[1].replace(/\\(["\\])/g, "$1")].length <= 2;
+    });
+  }
   function isPureInline(el, ctx) {
     const cached = ctx.inlineCache.get(el);
     if (cached !== void 0) return cached;
@@ -358,6 +581,7 @@
       if (cs.display === "none") result = true;
       else if (cs.display !== "inline" && cs.display !== "contents") result = false;
       else if (hasBoxVisuals(cs, ctx) && el.getClientRects().length === 1) result = false;
+      else if (isEmptyIconHost(el, ctx)) result = false;
       else result = Array.from(el.children).every((c) => isPureInline(c, ctx));
     }
     ctx.inlineCache.set(el, result);
@@ -576,6 +800,44 @@
     }
     return hasText;
   }
+  function iconFontNode(el, cs, b, ctx) {
+    if (el.children.length || (el.textContent || "").trim()) return null;
+    if (b.w < 1 || b.h < 1) return null;
+    for (const pseudo of ["::before", "::after"]) {
+      const ps = ctx.win.getComputedStyle(el, pseudo);
+      const m = (ps.content || "").match(/^"([\s\S]*)"$/);
+      if (!m) continue;
+      const text = m[1].replace(/\\(["\\])/g, "$1");
+      if (!text.trim() || [...text].length > 2) continue;
+      const scale = 2;
+      const canvas = ctx.doc.createElement("canvas");
+      canvas.width = Math.ceil(b.w * scale);
+      canvas.height = Math.ceil(b.h * scale);
+      const g = canvas.getContext("2d");
+      if (!g) return null;
+      g.scale(scale, scale);
+      g.font = `${ps.fontStyle} ${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+      g.fillStyle = ps.color;
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      const mt = g.measureText(text);
+      const gw = mt.actualBoundingBoxRight + mt.actualBoundingBoxLeft;
+      const gh = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent;
+      if (gw <= 0 || gh <= 0) continue;
+      const x0 = b.w / 2 - (mt.actualBoundingBoxRight - mt.actualBoundingBoxLeft) / 2;
+      const y0 = b.h / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2;
+      g.fillText(text, x0, y0);
+      const b64 = canvas.toDataURL("image/png").split(",")[1];
+      if (!b64) return null;
+      const id = `img${++ctx.imageSeq}`;
+      ctx.images[id] = b64;
+      const frame = emptyFrame(el, cs, b, ctx);
+      frame.name = `${ctx.t("layerIcon")} \xB7 ${nameFor(el)}`;
+      frame.fills.push({ type: "IMAGE", imageId: id, scaleMode: "FIT" });
+      return frame;
+    }
+    return null;
+  }
   function serializeElement(el, ctx) {
     const tag = el.tagName.toUpperCase();
     if (SKIP_TAGS.has(tag) || el.hasAttribute("data-figma-ignore")) return null;
@@ -590,6 +852,8 @@
     if (tag === "CANVAS") return canvasNode(el, cs, b, ctx);
     if (tag === "VIDEO" || tag === "IFRAME" || tag === "OBJECT" || tag === "EMBED" || tag === "AUDIO") return placeholder(el, cs, b, ctx);
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return formControl(el, cs, b, ctx);
+    const icon = iconFontNode(el, cs, b, ctx);
+    if (icon) return icon;
     const noBox = !hasBoxVisuals(cs, ctx) && b.inset.every((v) => v === 0) && !el.hasAttribute("data-figma-component") && !(parseFloat(cs.opacity) < 1) && cs.position !== "absolute" && cs.position !== "fixed" && tag !== "BODY";
     if (noBox && isTextOnly(el, ctx)) {
       const t = buildText(Array.from(el.childNodes), el, ctx, "content", b);
@@ -604,9 +868,21 @@
     }
     const frame = emptyFrame(el, cs, b, ctx);
     frame.children = collectChildren(el, ctx, b);
-    if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) return null;
+    if ((b.w < 0.5 || b.h < 0.5) && (frame.clip || frame.children.length === 0)) {
+      const parentDisplay = el.parentElement ? ctx.win.getComputedStyle(el.parentElement).display : "";
+      const occupiesSpace = b.w >= 0.5 || b.h >= 0.5;
+      if (!(occupiesSpace && /flex|grid/.test(parentDisplay) && frame.children.length === 0)) return null;
+    }
     inferLayout(frame, el, cs, b, ctx);
+    strokesIntoLayout(frame);
+    frame.children.push(...borderBars(cs, b, ctx));
     return frame;
+  }
+  function strokesIntoLayout(frame) {
+    if (!frame.layout || !frame.stroke) return;
+    const w = frame.stroke.weights;
+    frame.layout.padding = frame.layout.padding.map((p, i) => Math.max(0, r2(p - w[i])));
+    frame.strokesInLayout = true;
   }
   function svgNode(el, cs, b, ctx) {
     const clone = el.cloneNode(true);
@@ -661,11 +937,12 @@
     frame.clip = true;
     if (loaded && loaded.kind === "raster") {
       const fit = cs.objectFit;
-      frame.fills.push({ type: "IMAGE", imageId: loaded.id, scaleMode: fit === "contain" || fit === "scale-down" || fit === "none" ? "FIT" : "FILL" });
+      const scaleMode = fit === "cover" ? "FILL" : fit === "contain" || fit === "scale-down" || fit === "none" ? "FIT" : "CROP";
+      frame.fills.push({ type: "IMAGE", imageId: loaded.id, scaleMode });
     } else {
       frame.fills.push({ type: "SOLID", color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-      frame.name += " (indispon\xEDvel)";
-      ctx.warnings.add("Algumas imagens n\xE3o puderam ser baixadas (CORS ou URL relativa) e viraram placeholders cinza.");
+      frame.name += " " + ctx.t("layerUnavailable");
+      ctx.warnings.add(ctx.t("wImages"));
     }
     return frame;
   }
@@ -680,7 +957,7 @@
       frame.fills.push({ type: "IMAGE", imageId: id, scaleMode: "FILL" });
     } catch {
       frame.fills.push({ type: "SOLID", color: { r: 0.9, g: 0.9, b: 0.92, a: 1 } });
-      ctx.warnings.add("Um <canvas> n\xE3o p\xF4de ser lido (conte\xFAdo de outra origem).");
+      ctx.warnings.add(ctx.t("wCanvas"));
     }
     return frame;
   }
@@ -749,6 +1026,7 @@
       frame.children = [t];
     }
     inferLayout(frame, el, cs, b, ctx);
+    strokesIntoLayout(frame);
     return frame;
   }
   function spanOf(n, horizontal) {
@@ -961,8 +1239,10 @@
     return png || jpg || gif;
   }
   async function loadImage(url, ctx) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15e3);
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: abort.signal });
       if (!res.ok) return null;
       const blob = await res.blob();
       if (/svg/.test(blob.type) || /\.svg(\?|#|$)/i.test(url) || url.startsWith("data:image/svg")) {
@@ -988,6 +1268,8 @@
       return { kind: "raster", id };
     } catch {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
   async function prefetchImages(ctx) {
@@ -1047,6 +1329,7 @@
     const canvas = doc.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = {
+      t: makeT(opts.lang ?? detectLang(win.navigator)),
       win,
       doc,
       opts,
@@ -1072,7 +1355,7 @@
     const bodyNode = serializeElement(body, ctx);
     const root = {
       type: "FRAME",
-      name: doc.title?.trim() || "Prot\xF3tipo",
+      name: doc.title?.trim() || ctx.t("layerPrototype"),
       x: 0,
       y: 0,
       w: vw,
@@ -1089,6 +1372,7 @@
       if (flush) {
         root.fills.push(...bodyNode.fills);
         root.stroke = bodyNode.stroke;
+        root.strokesInLayout = bodyNode.strokesInLayout;
         root.effects = bodyNode.effects;
         root.children = bodyNode.children;
         if (bodyNode.layout) {
@@ -1122,8 +1406,9 @@
     const blob = new Blob([JSON.stringify(doc)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${(document.title || "captura").replace(/[^\w-]+/g, "_")}.norte.json`;
+    a.download = `${(document.title || "capture").replace(/[^\w-]+/g, "_")}.norte.json`;
     a.click();
-    console.log("[norte] captura conclu\xEDda", doc.warnings.length ? doc.warnings : "");
+    const icons = JSON.stringify(doc.root).match(/"name":"(Ícone|Icon) · /g)?.length || 0;
+    console.log(`[norte] capture done (format v${doc.version}) \xB7 ${icons} font icon(s)`, doc.warnings.length ? doc.warnings : "");
   })();
 })();

@@ -81,6 +81,8 @@ export interface NFrame extends NBase {
   type: 'FRAME';
   fills: NPaint[];
   stroke?: NStroke;
+  /** A borda conta no layout (box-sizing: border-box): o padding já não inclui a espessura do stroke. */
+  strokesInLayout?: boolean;
   radius?: [number, number, number, number]; // tl, tr, br, bl
   effects?: NEffect[];
   clip: boolean;
@@ -148,6 +150,8 @@ export interface NDocument {
 }
 
 export interface BuildOptions {
+  /** Idioma das mensagens (o sandbox do plugin não enxerga o idioma do navegador). */
+  lang?: import('./i18n').Lang;
   autoLayout: boolean;
   colorVariables: boolean;
   components: boolean;

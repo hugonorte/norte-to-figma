@@ -138,6 +138,6 @@ export class FontResolver {
         }
       }
     }
-    return [...missing].map((m) => `Fonte "${m}" não está disponível no Figma; foi substituída.`);
+    return [...missing];
   }
 }

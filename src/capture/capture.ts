@@ -12,8 +12,9 @@ import { serializeDocument } from './serializer';
   const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${(document.title || 'captura').replace(/[^\w-]+/g, '_')}.norte.json`;
+  a.download = `${(document.title || 'capture').replace(/[^\w-]+/g, '_')}.norte.json`;
   a.click();
+  const icons = JSON.stringify(doc.root).match(/"name":"(Ícone|Icon) · /g)?.length || 0;
   // eslint-disable-next-line no-console
-  console.log('[norte] captura concluída', doc.warnings.length ? doc.warnings : '');
+  console.log(`[norte] capture done (format v${doc.version}) · ${icons} font icon(s)`, doc.warnings.length ? doc.warnings : '');
 })();
