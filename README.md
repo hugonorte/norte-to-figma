@@ -12,28 +12,46 @@ teaches Claude to write HTML prototypes that import cleanly into Figma with Nort
 variables, components, breakpoints). Skill source:
 [`plugins/norte-to-figma/skills/figma-ready-prototype/SKILL.md`](plugins/norte-to-figma/skills/figma-ready-prototype/SKILL.md).
 
-**Install in Claude Code** (type these in a Claude Code session):
+**Install in Claude Code (terminal)** — send these as two separate messages in a Claude Code terminal session:
 
 ```
 /plugin marketplace add hugonorte/norte-to-figma
 /plugin install norte-to-figma@norte-to-figma
 ```
 
-The same from a terminal: `claude plugin marketplace add hugonorte/norte-to-figma` and then
+The same from a shell: `claude plugin marketplace add hugonorte/norte-to-figma` and then
 `claude plugin install norte-to-figma@norte-to-figma`. After installing, just ask for a prototype ("create a landing
 page prototype for Figma"), or call the skill explicitly with `/norte-to-figma:figma-ready-prototype`.
 
-**Instructions for Claude Code, when a user asks to "install the skill from this repository":** prefer the two
-`claude plugin …` commands above. If the `claude` CLI is not available in the shell, install it as a personal skill
-by copying the skill folder:
+**Install in the VS Code / JetBrains extension, or without the `claude` CLI** — the `/plugin` commands are not
+available there. Ask Claude: *"Install the skill from https://github.com/hugonorte/norte-to-figma"*, or copy the skill
+folder yourself (below). The skill is then available in every project as `/figma-ready-prototype`; open a new
+conversation if it does not show up.
+
+**Instructions for Claude Code, when a user asks to "install the skill from this repository":** if the `claude` CLI is
+available in the shell, run the two `claude plugin …` commands above. Otherwise install it as a personal skill by
+copying the folder `plugins/norte-to-figma/skills/figma-ready-prototype` to `~/.claude/skills/figma-ready-prototype`
+(if that folder already exists, replace it), then tell the user to open a new conversation:
 
 ```bash
-git clone --depth 1 https://github.com/hugonorte/norte-to-figma.git "$TMPDIR/norte-to-figma"
+# macOS / Linux / Git Bash on Windows
+git clone --depth 1 https://github.com/hugonorte/norte-to-figma.git "${TMPDIR:-/tmp}/norte-to-figma"
 mkdir -p ~/.claude/skills
-cp -r "$TMPDIR/norte-to-figma/plugins/norte-to-figma/skills/figma-ready-prototype" ~/.claude/skills/
+rm -rf ~/.claude/skills/figma-ready-prototype
+cp -r "${TMPDIR:-/tmp}/norte-to-figma/plugins/norte-to-figma/skills/figma-ready-prototype" ~/.claude/skills/
+rm -rf "${TMPDIR:-/tmp}/norte-to-figma"
 ```
 
-The skill is then available in every project as `/figma-ready-prototype` (restart the session if it does not show up).
+```powershell
+# Windows PowerShell
+$src = Join-Path $env:TEMP 'norte-to-figma'
+git clone --depth 1 https://github.com/hugonorte/norte-to-figma.git $src
+$dst = Join-Path $HOME '.claude\skills\figma-ready-prototype'
+New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+Copy-Item -Recurse (Join-Path $src 'plugins\norte-to-figma\skills\figma-ready-prototype') $dst
+Remove-Item -Recurse -Force $src
+```
 
 **claude.ai:** zip the folder `plugins/norte-to-figma/skills/figma-ready-prototype/` and upload it as a custom skill
 in the claude.ai settings (Capabilities → Skills).
