@@ -151,6 +151,21 @@ inferido e salva o `.norte.json` em `.test-output/`.
 ## Publicação
 
 Material do anúncio (ícone, capa, textos em inglês, respostas de segurança de dados) em [publish/](publish/LISTING.md).
+Histórico de versões em [CHANGELOG.md](CHANGELOG.md).
+
+### Como lançar uma versão
+
+O Figma publica a partir dos arquivos locais (`manifest.json` + `dist/`), pelo Figma Desktop. O GitHub guarda o
+histórico. Versionamento semântico: correção = `x.y.Z`, recurso compatível = `x.Y.0`, mudança incompatível = `X.0.0`.
+
+1. Bug: abra uma issue descrevendo como reproduzir, o esperado, o que acontece e a causa.
+2. Corrija, rode `npm run typecheck`, `npm run build` e o teste headless; para bugs, acrescente um protótipo de
+   regressão em `prototypes/teste-*.html`. Teste no Figma Desktop pelo plugin de desenvolvimento.
+3. `npm version X.Y.Z --no-git-tag-version` e uma entrada nova no `CHANGELOG.md` (citando a issue).
+4. Commit `fix: … (#N)` com `Fixes #N` no corpo, tag anotada `vX.Y.Z`, `git push origin main --follow-tags`.
+5. No GitHub, crie a Release a partir da tag, com a entrada do CHANGELOG como notas.
+6. No Figma Desktop: **Plugins → Development → Manage plugins in development → … → Publish new version**, com as
+   mesmas notas.
 
 ## Estrutura
 

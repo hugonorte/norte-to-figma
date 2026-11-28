@@ -1,6 +1,6 @@
 {
   "name": "norte-to-figma",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Plugin do Figma que importa protótipos HTML (gerados pelo Claude) como camadas nativas e editáveis.",
   "scripts": {

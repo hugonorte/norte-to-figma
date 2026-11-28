@@ -400,7 +400,7 @@
       node.letterSpacing = spacing;
       node.textDecoration = s.decoration;
       node.textCase = s.textCase;
-      if (s.href) node.setRangeHyperlink(0, node.characters.length, { type: "URL", value: s.href });
+      if (s.href) setLink(node, 0, node.characters.length, s.href);
       return;
     }
     node.setRangeFontName(start, end, font);
@@ -409,7 +409,13 @@
     node.setRangeLetterSpacing(start, end, spacing);
     node.setRangeTextDecoration(start, end, s.decoration);
     node.setRangeTextCase(start, end, s.textCase);
-    if (s.href) node.setRangeHyperlink(start, end, { type: "URL", value: s.href });
+    if (s.href) setLink(node, start, end, s.href);
+  }
+  function setLink(node, start, end, href) {
+    try {
+      node.setRangeHyperlink(start, end, { type: "URL", value: href });
+    } catch (e) {
+    }
   }
   function buildText(n, ctx) {
     const t = figma.createText();

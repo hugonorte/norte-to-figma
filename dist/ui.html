@@ -702,6 +702,12 @@
   function familiesOf(fontFamily) {
     return splitTop(fontFamily).map((f) => f.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
   }
+  function linkOf(a) {
+    const raw = (a.getAttribute("href") || "").trim();
+    if (!raw || raw.startsWith("#")) return void 0;
+    const resolved = a.href;
+    return /^(https?:|mailto:|tel:)/i.test(resolved) ? resolved : void 0;
+  }
   function textStyleOf(cs, ctx, decoration, href) {
     const tt = cs.textTransform;
     return {
@@ -748,11 +754,11 @@
       const cs = ctx.win.getComputedStyle(el);
       if (cs.display === "none") return;
       const d = decorationOf(cs) || deco;
-      const h = tag === "A" && el.href ? el.href : href;
+      const h = tag === "A" ? linkOf(el) ?? href : href;
       el.childNodes.forEach((c) => walk(c, el, d, h));
     };
     const baseDeco = decorationOf(blockCs) || "NONE";
-    const baseHref = block.tagName.toUpperCase() === "A" ? block.href || void 0 : void 0;
+    const baseHref = block.tagName.toUpperCase() === "A" ? linkOf(block) : void 0;
     nodes.forEach((n) => walk(n, n.nodeType === ELEMENT ? n.parentElement || block : block, baseDeco, baseHref));
     let characters = pieces.map((p) => p.text).join("");
     const trimmedEnd = characters.replace(/[ \n]+$/, "");

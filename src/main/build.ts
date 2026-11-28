@@ -173,7 +173,7 @@ function styleText(node: TextNode, s: NTextStyle, ctx: Ctx, start?: number, end?
     node.letterSpacing = spacing;
     node.textDecoration = s.decoration;
     node.textCase = s.textCase;
-    if (s.href) node.setRangeHyperlink(0, node.characters.length, { type: 'URL', value: s.href });
+    if (s.href) setLink(node, 0, node.characters.length, s.href);
     return;
   }
   node.setRangeFontName(start, end, font);
@@ -182,7 +182,16 @@ function styleText(node: TextNode, s: NTextStyle, ctx: Ctx, start?: number, end?
   node.setRangeLetterSpacing(start, end, spacing);
   node.setRangeTextDecoration(start, end, s.decoration);
   node.setRangeTextCase(start, end, s.textCase);
-  if (s.href) node.setRangeHyperlink(start, end, { type: 'URL', value: s.href });
+  if (s.href) setLink(node, start, end, s.href);
+}
+
+/** Um link que o Figma recusa nunca pode derrubar a importação: o texto fica sem link. */
+function setLink(node: TextNode, start: number, end: number, href: string) {
+  try {
+    node.setRangeHyperlink(start, end, { type: 'URL', value: href });
+  } catch {
+    /* URL não suportada pelo Figma */
+  }
 }
 
 function buildText(n: NText, ctx: Ctx): TextNode {

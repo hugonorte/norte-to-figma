@@ -582,6 +582,17 @@ function familiesOf(fontFamily: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Link que o Figma aceita como hyperlink: só http(s), mailto e tel. Âncoras ("#", "#secao"), javascript: e
+ * endereços relativos (que no iframe do plugin viram about:srcdoc#...) são ignorados: o texto vem sem link.
+ */
+function linkOf(a: HTMLAnchorElement): string | undefined {
+  const raw = (a.getAttribute('href') || '').trim();
+  if (!raw || raw.startsWith('#')) return undefined;
+  const resolved = a.href;
+  return /^(https?:|mailto:|tel:)/i.test(resolved) ? resolved : undefined;
+}
+
 function textStyleOf(cs: CSSStyleDeclaration, ctx: Ctx, decoration: NTextStyle['decoration'], href?: string): NTextStyle {
   const tt = cs.textTransform;
   return {
@@ -639,12 +650,12 @@ function buildText(nodes: Node[], block: Element, ctx: Ctx, geom: TextGeom, cont
     const cs = ctx.win.getComputedStyle(el);
     if (cs.display === 'none') return;
     const d = decorationOf(cs) || deco;
-    const h = tag === 'A' && (el as HTMLAnchorElement).href ? (el as HTMLAnchorElement).href : href;
+    const h = tag === 'A' ? linkOf(el as HTMLAnchorElement) ?? href : href;
     el.childNodes.forEach((c) => walk(c, el, d, h));
   };
 
   const baseDeco = decorationOf(blockCs) || 'NONE';
-  const baseHref = block.tagName.toUpperCase() === 'A' ? (block as HTMLAnchorElement).href || undefined : undefined;
+  const baseHref = block.tagName.toUpperCase() === 'A' ? linkOf(block as HTMLAnchorElement) : undefined;
   nodes.forEach((n) => walk(n, n.nodeType === ELEMENT ? (n.parentElement || block) : block, baseDeco, baseHref));
 
   let characters = pieces.map((p) => p.text).join('');

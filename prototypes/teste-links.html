@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="figma-widths" content="1440">
+  <title>Teste de links</title>
+  <style>
+    :root { --color-text: #101828; --color-muted: #667085; --color-primary: #3056d3; --color-border: #e4e7ec; }
+    body { margin: 0; font-family: Inter, sans-serif; color: var(--color-text); }
+    .page { display: flex; flex-direction: column; gap: 16px; padding: 40px; }
+    h1 { margin: 0; font-size: 24px; }
+    p { margin: 0; font-size: 15px; line-height: 24px; }
+    a { color: var(--color-primary); }
+    .btn { display: inline-flex; padding: 10px 16px; border: 1px solid var(--color-border); border-radius: 8px; text-decoration: none; }
+    .row { display: flex; gap: 12px; }
+  </style>
+</head>
+<body>
+  <!-- Regressão da issue #2: links que o Figma recusa não podem derrubar a importação. -->
+  <main class="page">
+    <h1>Teste de links (issue #2)</h1>
+    <p>Deve virar hyperlink: <a href="https://www.figma.com">absoluto https</a>, <a href="mailto:contato@example.com">mailto</a>.</p>
+    <p>Devem virar texto sem link: <a href="#">âncora vazia</a>, <a href="#precos">âncora de seção</a>,
+      <a href="pagina.html">relativo</a>, <a href="javascript:void(0)">javascript</a>, <a>sem href</a>.</p>
+    <div class="row">
+      <a class="btn" href="#">Botão com href="#"</a>
+      <a class="btn" href="#contato">Botão com âncora</a>
+      <a class="btn" href="https://example.com">Botão com https</a>
+    </div>
+  </main>
+</body>
+</html>
