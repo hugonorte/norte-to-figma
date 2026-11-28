@@ -1,0 +1,13 @@
+{
+  "name": "norte-to-figma",
+  "displayName": "Norte to Figma",
+  "version": "1.0.0",
+  "description": "Skill that makes Claude write HTML prototypes ready to import into Figma with the Norte to Figma plugin: auto layout, color variables, components and breakpoints.",
+  "author": {
+    "name": "Hugo Norte",
+    "url": "https://github.com/hugonorte"
+  },
+  "homepage": "https://www.figma.com/community/plugin/1708512448319239241",
+  "repository": "https://github.com/hugonorte/norte-to-figma",
+  "keywords": ["figma", "html", "prototype", "auto-layout", "design", "html-to-figma"]
+}

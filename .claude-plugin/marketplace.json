@@ -1,0 +1,16 @@
+{
+  "name": "norte-to-figma",
+  "description": "Claude Code plugins for Norte to Figma, the Figma plugin that imports HTML prototypes as editable layers.",
+  "owner": {
+    "name": "Hugo Norte",
+    "url": "https://github.com/hugonorte"
+  },
+  "plugins": [
+    {
+      "name": "norte-to-figma",
+      "source": "./plugins/norte-to-figma",
+      "description": "Skill figma-ready-prototype: Claude writes HTML prototypes that import cleanly into Figma (auto layout, variables, components, breakpoints).",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -3,6 +3,43 @@
 Plugin do Figma que transforma um protótipo HTML em camadas **nativas e editáveis**:
 frames com auto-layout, textos com estilos mistos, vetores SVG, imagens, variáveis de cor e componentes/instâncias.
 
+**Figma plugin:** https://www.figma.com/community/plugin/1708512448319239241
+
+## Claude skill: figma-ready prototypes
+
+This repository is also a **Claude Code plugin marketplace**. It ships the skill **`figma-ready-prototype`**, which
+teaches Claude to write HTML prototypes that import cleanly into Figma with Norte to Figma (auto layout, color
+variables, components, breakpoints). Skill source:
+[`plugins/norte-to-figma/skills/figma-ready-prototype/SKILL.md`](plugins/norte-to-figma/skills/figma-ready-prototype/SKILL.md).
+
+**Install in Claude Code** (type these in a Claude Code session):
+
+```
+/plugin marketplace add hugonorte/norte-to-figma
+/plugin install norte-to-figma@norte-to-figma
+```
+
+The same from a terminal: `claude plugin marketplace add hugonorte/norte-to-figma` and then
+`claude plugin install norte-to-figma@norte-to-figma`. After installing, just ask for a prototype ("create a landing
+page prototype for Figma"), or call the skill explicitly with `/norte-to-figma:figma-ready-prototype`.
+
+**Instructions for Claude Code, when a user asks to "install the skill from this repository":** prefer the two
+`claude plugin …` commands above. If the `claude` CLI is not available in the shell, install it as a personal skill
+by copying the skill folder:
+
+```bash
+git clone --depth 1 https://github.com/hugonorte/norte-to-figma.git "$TMPDIR/norte-to-figma"
+mkdir -p ~/.claude/skills
+cp -r "$TMPDIR/norte-to-figma/plugins/norte-to-figma/skills/figma-ready-prototype" ~/.claude/skills/
+```
+
+The skill is then available in every project as `/figma-ready-prototype` (restart the session if it does not show up).
+
+**claude.ai:** zip the folder `plugins/norte-to-figma/skills/figma-ready-prototype/` and upload it as a custom skill
+in the claude.ai settings (Capabilities → Skills).
+
+---
+
 ```
 Claude (chat) ──► prototypes/tela.html ──► artefato (preview)
                           │

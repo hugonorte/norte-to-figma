@@ -8,7 +8,12 @@ Este projeto é um plugin do Figma que importa protótipos HTML como camadas nat
    (o artefato é o mesmo arquivo, então o que o usuário vê é exatamente o que será importado).
 3. O Claude valida a captura: `node scripts/test-capture.mjs prototypes/<slug>.html [largura]`
    e confere no resumo se as seções principais saíram com auto-layout (`[→ ...]` / `[↓ ...]`), não `[absoluto]`.
-4. O usuário importa o `.html` no plugin **Norte to Figma** (Figma Desktop) e escolhe as larguras.
+4. O usuário importa o `.html` no plugin **Norte to Figma** (Figma no navegador ou Desktop) e escolhe as larguras.
+
+As convenções abaixo também são distribuídas como skill do Claude Code, em
+`plugins/norte-to-figma/skills/figma-ready-prototype/SKILL.md` (em inglês). Ao mudar uma convenção aqui,
+atualize a skill também, e suba a `version` em `plugins/norte-to-figma/.claude-plugin/plugin.json` e em
+`.claude-plugin/marketplace.json`.
 
 ## Convenções de protótipo ("Figma-ready")
 
